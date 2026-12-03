@@ -1,60 +1,38 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { Link } from 'expo-router';
-import { PageContainer } from '@/components/PageContainer';
 import { CategoryCard } from '@/components/CategoryCard';
-import { NewsCard } from '@/components/NewsCard';
 import { InstitutionLogoStrip } from '@/components/InstitutionLogoStrip';
+import { NewsCard } from '@/components/NewsCard';
+import { PageContainer } from '@/components/PageContainer';
 import { COLORS, SPACING } from '@/constants/theme';
 import { ENGINEERING_BRANCHES } from '@/data/engineering';
 import { INSTITUTIONS } from '@/data/institutions';
-import { NEWS_SOURCES } from '@/data/news-sources';
-import { fetchAllNews, balanceNewsForEditorial } from '@/lib/newsIntegration';
+import { NEWS_ARTICLES } from '@/data/news';
+import { balanceNewsForEditorial } from '@/lib/newsIntegration';
 import { formatDate, openExternalLink } from '@/lib/utils';
-import { NewsArticle } from '@/types';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { Link } from 'expo-router';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
-  const [news, setNews] = useState<NewsArticle[]>([]);
-  const [loadingNews, setLoadingNews] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    const load = Platform.OS === 'web'
-      ? fetch('/api/news', { headers: { Accept: 'application/json' } }).then(async (response) => {
-          if (!response.ok) throw new Error(`Noticias: respuesta HTTP ${response.status}`);
-          return response.json() as Promise<{ articles: NewsArticle[] }>;
-        }).then((result) => result.articles)
-      : fetchAllNews(NEWS_SOURCES).then((result) => result.articles);
-
-    load.then((articles) => {
-      if (active) setNews(balanceNewsForEditorial(articles, 6));
-    }).finally(() => {
-      if (active) setLoadingNews(false);
-    });
-
-    return () => { active = false; };
-  }, []);
+  const news = balanceNewsForEditorial(NEWS_ARTICLES, 6);
 
   const featuredCareers = ENGINEERING_BRANCHES.filter((branch) =>
     ['ingenieria-civil', 'ingenieria-electronica', 'ingenieria-mecanica', 'ingenieria-informatica'].includes(branch.slug)
   ).slice(0, 4);
-  const featuredInstitutions = INSTITUTIONS.filter((institution) => institution.country === 'Argentina').slice(0, 10);
+  const featuredInstitutions = INSTITUTIONS.filter((institution) =>
+  institution.country?.includes('Argentina')
+);
   const lead = news[0];
   const sideNews = news.slice(1, 3);
   const latestNews = news.slice(3, 6);
 
   return (
     <PageContainer>
-      {loadingNews ? (
-        <View style={styles.heroLoading}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Preparando la portada oficial</Text>
-        </View>
-      ) : lead ? (
+      {lead ? (
         <View style={styles.heroSection}>
           <View style={styles.issueLine}>
             <Text style={styles.issueKicker}>PORTADA · EDICIÓN DIGITAL</Text>
@@ -155,11 +133,16 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.institutionSection}>
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.sectionIndex}>03</Text>
-            <Text style={styles.sectionTitle}>Instituciones argentinas</Text>
-          </View>
+        <Text style={[styles.sectionTitle, styles.centeredTitle]}>
+          Instituciones argentinas
+        </Text>
+        <View style={styles.rightLinkRow}>
+          <Link href="/instituciones" asChild>
+            <Pressable style={styles.textLink}>
+              <Text style={styles.textLinkLabel}>VER TODAS LAS INSTITUCIONES</Text>
+              <Ionicons name="arrow-forward" size={15} color={COLORS.primary} />
+            </Pressable>
+          </Link>
         </View>
         <InstitutionLogoStrip institutions={featuredInstitutions} />
       </View>
@@ -168,8 +151,6 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  heroLoading: { height: 420, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primaryDark },
-  loadingText: { color: COLORS.white, marginTop: 12, fontWeight: '700' },
   heroSection: { marginBottom: SPACING.xl },
   issueLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 5, borderTopColor: COLORS.primary, borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingVertical: 10 },
   issueKicker: { color: COLORS.primary, fontSize: 11, fontWeight: '900', letterSpacing: 1.4 },
@@ -213,4 +194,13 @@ const styles = StyleSheet.create({
   careerItem: { flex: 1 },
   careerItemLarge: { flex: 1.25 },
   institutionSection: { marginBottom: SPACING.sm },
+  centeredTitle: {
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  rightLinkRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: SPACING.sm,
+  },
 });

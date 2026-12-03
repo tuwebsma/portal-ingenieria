@@ -1,116 +1,96 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
-import { Institution } from '@/types';
-import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { InstitutionLogo } from '@/components/InstitutionLogo';
+import { openExternalLink } from '@/lib/utils';
+import { Institution } from '@/types';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 interface InstitutionLogoStripProps {
   institutions: Institution[];
 }
 
+const ITEM_WIDTH = 150;
+const ITEM_GAP = 36;
+
 export const InstitutionLogoStrip: React.FC<InstitutionLogoStripProps> = ({ institutions }) => {
-  const [activeSlug, setActiveSlug] = useState<string | null>(null);
+  const translateX = useRef(new Animated.Value(0)).current;
+  const totalSetWidth = institutions.length * (ITEM_WIDTH + ITEM_GAP);
+
+  useEffect(() => {
+    if (institutions.length === 0) return;
+
+    translateX.setValue(0);
+    const animation = Animated.loop(
+      Animated.timing(translateX, {
+        toValue: -totalSetWidth,
+        duration: institutions.length * 3200,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+
+    animation.start();
+    return () => animation.stop();
+  }, [institutions.length, totalSetWidth, translateX]);
+
+  if (institutions.length === 0) return null;
+
+  const loopedInstitutions = [...institutions, ...institutions];
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
-      {institutions.map((institution) => (
-        <View key={institution.slug} style={styles.item}>
-          <Link href={`/instituciones/${institution.slug}` as any} asChild>
-            <Pressable
-              style={styles.logoButton}
-              accessibilityLabel={`Ver institución ${institution.name}`}
-              onHoverIn={() => setActiveSlug(institution.slug)}
-              onHoverOut={() => setActiveSlug(null)}
-              onPressIn={() => setActiveSlug(institution.slug)}
-            >
-              <InstitutionLogo institution={institution} style={styles.logo} />
-              <Text style={styles.name} numberOfLines={1}>
-                {institution.acronym}
-              </Text>
-            </Pressable>
-          </Link>
-
-          {activeSlug === institution.slug && (
-            <View style={styles.tooltip} pointerEvents="none">
-              <Text style={styles.tooltipName}>{institution.name}</Text>
-              <Text style={styles.tooltipDescription} numberOfLines={2}>
-                {institution.description}
-              </Text>
-              {institution.country ? (
-                <Text style={styles.tooltipCountry}>{institution.country}</Text>
-              ) : null}
-            </View>
-          )}
-        </View>
-      ))}
-    </ScrollView>
+    <View style={styles.stripContainer}>
+      <Animated.View
+        style={[
+          styles.track,
+          { transform: [{ translateX }] },
+        ]}
+      >
+        {loopedInstitutions.map((institution, index) => (
+          <Pressable
+            key={`${institution.slug}-${index}`}
+            style={({ hovered }: any) => [
+              styles.logoItem,
+              hovered && styles.logoItemHovered,
+            ]}
+            onPress={() => openExternalLink(institution.websiteUrl)}
+            accessibilityLabel={`Visitar sitio oficial de ${institution.name}`}
+          >
+            <InstitutionLogo
+              institution={institution}
+              style={styles.logo}
+              transparentBg
+            />
+          </Pressable>
+        ))}
+      </Animated.View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  strip: {
+  stripContainer: {
+    width: '100%',
+    overflow: 'hidden',
+    backgroundColor: '#E5E7EB',
+    paddingVertical: 28,
+  },
+  track: {
     flexDirection: 'row',
-    flexWrap: 'nowrap',
-    alignItems: 'stretch',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.white,
-    borderTopWidth: 2,
-    borderBottomWidth: 1,
-    borderTopColor: COLORS.primaryDark,
-    borderBottomColor: COLORS.border,
-    paddingVertical: SPACING.sm,
+    alignItems: 'center',
+    gap: ITEM_GAP,
   },
-  item: {
-    position: 'relative',
-    width: 132,
-  },
-  logoButton: {
-    minHeight: 86,
+  logoItem: {
+    width: ITEM_WIDTH,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: 8,
+    opacity: 0.88,
+  },
+  logoItemHovered: {
+    opacity: 1,
+    transform: [{ scale: 1.06 }],
   },
   logo: {
-    width: 96,
-    height: 48,
-    borderRadius: RADIUS.sm,
-    padding: 3,
-  },
-  name: {
-    maxWidth: 116,
-    color: COLORS.text,
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  tooltip: {
-    position: 'absolute',
-    zIndex: 20,
-    left: 8,
-    bottom: 92,
-    width: 220,
-    backgroundColor: COLORS.primaryDark,
-    borderRadius: RADIUS.md,
-    padding: 10,
-  },
-  tooltipName: {
-    color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  tooltipDescription: {
-    color: '#E9D5FF',
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 3,
-  },
-  tooltipCountry: {
-    color: '#C4B5FD',
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 4,
+    width: 145,
+    height: 44,
   },
 });

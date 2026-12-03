@@ -1,15 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { Image } from 'expo-image';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { COLORS } from '@/constants/theme';
 import { Institution } from '@/types';
+import { Image } from 'expo-image';
+import React, { useEffect, useState } from 'react';
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
 interface InstitutionLogoProps {
   institution: Institution;
-  style: StyleProp<ViewStyle>;
+  style?: StyleProp<ViewStyle>;
+  transparentBg?: boolean;
 }
 
-export const InstitutionLogo: React.FC<InstitutionLogoProps> = ({ institution, style }) => {
+export const InstitutionLogo: React.FC<InstitutionLogoProps> = ({
+  institution,
+  style,
+  transparentBg = false,
+}) => {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -21,12 +26,12 @@ export const InstitutionLogo: React.FC<InstitutionLogoProps> = ({ institution, s
       style={[
         styles.container,
         style,
-        { backgroundColor: institution.logoBackgroundColor ?? COLORS.surfaceAlt },
+        !transparentBg && { backgroundColor: institution.logoBackgroundColor ?? COLORS.surfaceAlt },
       ]}
     >
       {institution.logoUrl && !failed ? (
         <Image
-          source={{ uri: institution.logoUrl }}
+          source={typeof institution.logoUrl === 'string' ? { uri: institution.logoUrl } : institution.logoUrl}
           style={styles.image}
           contentFit="contain"
           transition={200}
@@ -49,15 +54,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   image: {
-    ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
   },
   fallback: {
     color: COLORS.primaryDark,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '900',
+    letterSpacing: 0.5,
     textAlign: 'center',
-    padding: 6,
   },
 });

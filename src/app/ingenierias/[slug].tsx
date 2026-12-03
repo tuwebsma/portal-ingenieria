@@ -3,76 +3,20 @@ import { PageContainer } from '@/components/PageContainer';
 import { SectionTitle } from '@/components/SectionTitle';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { ENGINEERING_BRANCHES } from '@/data/engineering';
-import { NEWS_SOURCES } from '@/data/news-sources';
-import { fetchAllNews } from '@/lib/newsIntegration';
-import { NewsArticle } from '@/types';
+import { NEWS_ARTICLES } from '@/data/news';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 export default function EngineeringDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const isTablet = width >= 600 && width < 900;
-  const [relatedNews, setRelatedNews] = useState<NewsArticle[]>([]);
-  const [loadingNews, setLoadingNews] = useState(true);
 
   const branch = ENGINEERING_BRANCHES.find((b) => b.slug === slug);
-
-  useEffect(() => {
-    let active = true;
-    if (!branch) {
-      setLoadingNews(false);
-      return () => {
-        active = false;
-      };
-    }
-    const load = Platform.OS === 'web'
-      ? fetch('/api/news', { headers: { Accept: 'application/json' } }).then(async (response) => {
-          if (!response.ok) throw new Error(`Noticias: respuesta HTTP ${response.status}`);
-          return response.json() as Promise<{ articles: NewsArticle[] }>;
-        }).then((result) => result.articles)
-      : fetchAllNews(NEWS_SOURCES).then((result) => result.articles);
-
-    const keywordsByCareer: Record<string, string[]> = {
-      'bioingenieria': ['medicina', 'médica', 'médico', 'salud', 'biología', 'biologica', 'cáncer', 'cancer', 'biomédica'],
-      'ingenieria-civil': ['infraestructura', 'civil', 'puente', 'vial', 'construcción', 'construccion', 'obra', 'estructura', 'transporte'],
-      'ingenieria-mecanica': ['máquina', 'maquina', 'mecánica', 'mecanica', 'manufactura', 'motor', 'turbina', 'robótica', 'robotica'],
-      'ingenieria-agrimensura': ['geodesia', 'catastro', 'cartografía', 'cartografia', 'observación de la tierra', 'satélite', 'satelite'],
-      'ingenieria-industrial': ['producción', 'produccion', 'industria', 'manufactura', 'logística', 'logistica', 'proceso'],
-      'ingenieria-naval': ['naval', 'barco', 'buque', 'marino', 'puerto', 'oceánico', 'oceanico'],
-      'ingenieria-energia-electrica': ['energía', 'energia', 'eléctrica', 'electrica', 'reactor', 'nuclear', 'eléctrico', 'electrico'],
-      'ingenieria-quimica': ['química', 'quimica', 'material', 'litio', 'batería', 'bateria', 'procesos'],
-      'ingenieria-electronica': ['electrónica', 'electronica', 'electrónico', 'electronico', 'circuito', 'sensor', 'telecomunicaciones', 'radar'],
-      'licenciatura-analisis-sistemas': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'sistemas'],
-      'ingenieria-informatica': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'inteligencia artificial', 'sistemas'],
-      'ingenieria-alimentos': ['alimento', 'alimentaria', 'nutrición', 'nutricion', 'agroalimentaria'],
-      'ingenieria-petroleo': ['petróleo', 'petroleo', 'pozo', 'hidrocarburo', 'energía', 'energia'],
-    };
-
-    load.then((articles) => {
-      if (!active) return;
-      const keywords = keywordsByCareer[branch.slug] ?? [];
-      setRelatedNews(
-        articles
-          .filter((article) => {
-            const haystack = `${article.title} ${article.summary} ${article.categoryName}`.toLowerCase();
-            return keywords.some((keyword) => haystack.includes(keyword));
-          })
-          .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-          .slice(0, 8)
-      );
-    }).finally(() => {
-      if (active) setLoadingNews(false);
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [branch]);
 
   if (!branch) {
     return (
@@ -90,6 +34,31 @@ export default function EngineeringDetailPage() {
       </PageContainer>
     );
   }
+
+  const keywordsByCareer: Record<string, string[]> = {
+    'bioingenieria': ['medicina', 'médica', 'médico', 'salud', 'biología', 'biologica', 'cáncer', 'cancer', 'biomédica'],
+    'ingenieria-civil': ['infraestructura', 'civil', 'puente', 'vial', 'construcción', 'construccion', 'obra', 'estructura', 'transporte'],
+    'ingenieria-mecanica': ['máquina', 'maquina', 'mecánica', 'mecanica', 'manufactura', 'motor', 'turbina', 'robótica', 'robotica'],
+    'ingenieria-agrimensura': ['geodesia', 'catastro', 'cartografía', 'cartografia', 'observación de la tierra', 'satélite', 'satelite'],
+    'ingenieria-industrial': ['producción', 'produccion', 'industria', 'manufactura', 'logística', 'logistica', 'proceso'],
+    'ingenieria-naval': ['naval', 'barco', 'buque', 'marino', 'puerto', 'oceánico', 'oceanico'],
+    'ingenieria-energia-electrica': ['energía', 'energia', 'eléctrica', 'electrica', 'reactor', 'nuclear', 'eléctrico', 'electrico'],
+    'ingenieria-quimica': ['química', 'quimica', 'material', 'litio', 'batería', 'bateria', 'procesos'],
+    'ingenieria-electronica': ['electrónica', 'electronica', 'electrónico', 'electronico', 'circuito', 'sensor', 'telecomunicaciones', 'radar'],
+    'licenciatura-analisis-sistemas': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'sistemas'],
+    'ingenieria-informatica': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'inteligencia artificial', 'sistemas'],
+    'ingenieria-alimentos': ['alimento', 'alimentaria', 'nutrición', 'nutricion', 'agroalimentaria'],
+    'ingenieria-petroleo': ['petróleo', 'petroleo', 'pozo', 'hidrocarburo', 'energía', 'energia'],
+  };
+
+  const keywords = keywordsByCareer[branch.slug] ?? [];
+  const relatedNews = NEWS_ARTICLES
+    .filter((article) => {
+      const haystack = `${article.title} ${article.summary} ${article.categoryName}`.toLowerCase();
+      return keywords.some((keyword) => haystack.includes(keyword));
+    })
+    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+    .slice(0, 8);
 
   return (
     <PageContainer>
@@ -135,22 +104,11 @@ export default function EngineeringDetailPage() {
           {/* Overview */}
           <View style={styles.cardSection}>
             <Text style={styles.bodyParagraph}>{branch.fullDescription}</Text>
-
-            
           </View>
-
-          {/* Subdisciplines & Key Areas */}
-          
-
-          {/* Flagship Projects */}
-          
         </View>
 
         {/* Right Sidebar */}
         <View style={[styles.sidebar, !isDesktop && styles.sidebarFull]}>
-          {/* Technologies Box */}
-          
-
           {/* Quick Nav other branches */}
           <View style={styles.sidebarCard}>
             <Text style={styles.sidebarTitle}>Otras Especialidades</Text>
@@ -172,11 +130,7 @@ export default function EngineeringDetailPage() {
           subtitle={`Artículos vinculados de manera verificable a ${branch.name}`}
           viewAllLink="/actualidad"
         />
-        {loadingNews ? (
-          <View style={styles.newsStatus}>
-            <ActivityIndicator size="small" color={COLORS.primary} />
-          </View>
-        ) : relatedNews.length > 0 ? (
+        {relatedNews.length > 0 ? (
           <View style={[styles.grid, isDesktop ? styles.grid3Cols : isTablet ? styles.grid2Cols : styles.grid1Col]}>
             {relatedNews.map((article) => (
               <NewsCard key={article.id} article={article} variant="vertical" />
@@ -454,11 +408,6 @@ const styles = StyleSheet.create({
   },
   relatedSection: {
     marginTop: SPACING.lg,
-  },
-  newsStatus: {
-    height: 120,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   newsEmpty: {
     minHeight: 140,

@@ -1,6 +1,9 @@
+//configuraciones externas de noticias
 import { NewsSource } from '@/types';
 
 export const NEWS_SOURCES: NewsSource[] = [
+
+  /*
   {
     id: 'conicet',
     name: 'Consejo Nacional de Investigaciones Científicas y Técnicas',
@@ -143,5 +146,5 @@ export const NEWS_SOURCES: NewsSource[] = [
     enabled: true,
     integrationType: 'api',
     adapter: 'html',
-  },
+  },*/
 ];

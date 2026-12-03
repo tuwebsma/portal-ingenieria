@@ -20,7 +20,7 @@ export interface EngineeringBranch {
   fullDescription: string;
   knowledgeArea: string;
   institution: string;
-  institutionUrl?: string;
+  institutionUrl?: any;
   icon: string;
   bannerImage: string;
   keyAreas: string[];
