@@ -10,8 +10,8 @@ import { INSTITUTIONS } from '@/data/institutions';
 
 export default function InstitucionesScreen() {
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 900;
-
+  const isDesktop = width >= 1200;
+  const isTablet = width >= 600 && width < 1200;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('todos');
 
@@ -102,9 +102,17 @@ export default function InstitucionesScreen() {
       </View>
 
       {/* Institutions Grid */}
-      <View style={[styles.grid, isDesktop ? styles.grid2Cols : styles.grid1Col]}>
+      <View style={styles.grid}>
         {filteredInstitutions.map((inst) => (
-          <InstitutionCard key={inst.slug} institution={inst} />
+          <View
+            key={inst.slug}
+            style={[
+              styles.institutionTile,
+              { width: isDesktop ? '32%' : isTablet ? '48%' : '100%' },
+            ]}
+          >
+            <InstitutionCard institution={inst} />
+          </View>
         ))}
       </View>
 
@@ -137,13 +145,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     marginBottom: SPACING.lg,
+    alignItems: 'center',
   },
   badge: {
     backgroundColor: COLORS.primarySoft,
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: RADIUS.sm,
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     marginBottom: 8,
   },
   badgeText: {
@@ -158,6 +167,7 @@ const styles = StyleSheet.create({
     color: COLORS.primaryDark,
     letterSpacing: -0.5,
     marginBottom: 8,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
@@ -165,9 +175,12 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: SPACING.lg,
     maxWidth: 720,
+    textAlign: 'center',
   },
   searchWrapper: {
+    width: '100%',
     maxWidth: 600,
+    alignSelf: 'center',
   },
   filterSection: {
     backgroundColor: COLORS.white,
@@ -190,14 +203,14 @@ const styles = StyleSheet.create({
   },
   grid: {
     display: 'flex',
-    gap: SPACING.md,
-  },
-  grid1Col: {
-    flexDirection: 'column',
-  },
-  grid2Cols: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+  institutionTile: {
+    flexGrow: 0,
+    flexShrink: 0,
   },
   emptyState: {
     backgroundColor: COLORS.white,

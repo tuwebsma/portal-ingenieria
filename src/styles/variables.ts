@@ -1,16 +1,16 @@
 import { Platform, ViewStyle } from 'react-native';
 
 export const COLORS = {
-  // Main brand violet palette
-  primary: '#6C35B5',        // Violeta principal
-  primaryDark: '#38205E',    // Violeta oscuro
-  primaryLight: '#9270CF',   // Violeta secundario / acento
-  primarySoft: '#F0EAF8',    // Fondo violeta muy suave
-  primarySubtle: '#FAF7FD',  // Tinte violeta sutilísimo
+  // Editorial engineering palette
+  primary: '#155EEF',
+  primaryDark: '#10233F',
+  primaryLight: '#60A5FA',
+  primarySoft: '#EAF2FF',
+  primarySubtle: '#F7F9FC',
 
   // Neutral tones
   white: '#FFFFFF',
-  background: '#F8F7FA',     // Gris muy claro
+  background: '#F3F5F7',
   surface: '#FFFFFF',        // Tarjetas y modales
   surfaceAlt: '#F3F2F6',     // Superficie secundaria
   border: '#E6E3EB',         // Bordes sutiles

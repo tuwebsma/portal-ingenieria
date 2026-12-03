@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import { Institution } from '@/types';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
+import { InstitutionLogo } from '@/components/InstitutionLogo';
 
 interface InstitutionLogoStripProps {
   institutions: Institution[];
@@ -13,7 +13,7 @@ export const InstitutionLogoStrip: React.FC<InstitutionLogoStripProps> = ({ inst
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
 
   return (
-    <View style={styles.strip}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
       {institutions.map((institution) => (
         <View key={institution.slug} style={styles.item}>
           <Link href={`/instituciones/${institution.slug}` as any} asChild>
@@ -24,17 +24,7 @@ export const InstitutionLogoStrip: React.FC<InstitutionLogoStripProps> = ({ inst
               onHoverOut={() => setActiveSlug(null)}
               onPressIn={() => setActiveSlug(institution.slug)}
             >
-              {institution.logoUrl ? (
-                <Image
-                  source={{ uri: institution.logoUrl }}
-                  style={styles.logo}
-                  contentFit="contain"
-                />
-              ) : (
-                <View style={styles.initials}>
-                  <Text style={styles.initialsText}>{institution.acronym}</Text>
-                </View>
-              )}
+              <InstitutionLogo institution={institution} style={styles.logo} />
               <Text style={styles.name} numberOfLines={1}>
                 {institution.acronym}
               </Text>
@@ -54,14 +44,14 @@ export const InstitutionLogoStrip: React.FC<InstitutionLogoStripProps> = ({ inst
           )}
         </View>
       ))}
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   strip: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     alignItems: 'stretch',
     justifyContent: 'center',
     gap: SPACING.sm,
@@ -87,22 +77,8 @@ const styles = StyleSheet.create({
   logo: {
     width: 96,
     height: 48,
-  },
-  initials: {
-    width: 96,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surfaceAlt,
-  },
-  initialsText: {
-    color: COLORS.primaryDark,
-    fontSize: 12,
-    fontWeight: '900',
-    textAlign: 'center',
+    padding: 3,
   },
   name: {
     maxWidth: 116,

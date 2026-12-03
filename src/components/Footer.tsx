@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, useWindowDimensions } from 'react-native';
-import { Link } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING, RADIUS, MaxContentWidth } from '@/constants/theme';
-import { NAVIGATION_ITEMS, SITE_NAME, SITE_DESCRIPTION } from '@/lib/constants';
+import { COLORS, MaxContentWidth, RADIUS, SPACING } from '@/constants/theme';
 import { ENGINEERING_BRANCHES } from '@/data/engineering';
+import { NAVIGATION_ITEMS, SITE_DESCRIPTION, SITE_NAME } from '@/lib/constants';
+import { Ionicons } from '@expo/vector-icons';
+import { Link } from 'expo-router';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 export const Footer: React.FC = () => {
   const { width } = useWindowDimensions();
@@ -72,7 +72,7 @@ export const Footer: React.FC = () => {
             <Text style={styles.brandDescription}>{SITE_DESCRIPTION}</Text>
             <View style={styles.locationPill}>
               <Ionicons name="location-outline" size={14} color={COLORS.primaryLight} />
-              <Text style={styles.locationText}>Buenos Aires • Bariloche • Córdoba • Rosario</Text>
+              <Text style={styles.locationText}>CABA, Buenos Aires</Text>
             </View>
           </View>
 

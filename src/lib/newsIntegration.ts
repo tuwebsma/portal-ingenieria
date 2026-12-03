@@ -44,6 +44,9 @@ const firstImageUrl = (itemXml: string): string => {
 
 const inferCategory = (text: string): { id: string; name: string } => {
   const normalized = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (/卫星|火箭|航天|空间站|太空|探月/.test(normalized)) {
+    return { id: 'aeroespacial', name: 'Aeroespacial & Satélites' };
+  }
   if (/nuclear|reactor|radiacion|energia|bateria/.test(normalized)) {
     return { id: 'nuclear-energia', name: 'Energía & Nuclear' };
   }
@@ -86,20 +89,68 @@ const atomLink = (itemXml: string): string =>
   '';
 
 const parseSpanishDate = (value: string): Date | null => {
-  const normalized = value
-    .replace(/\bde\b/gi, '-')
-    .replace(/\s+/g, '')
-    .replace(/\.(?=\s)/g, '');
+  const match = value.match(/(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de\s+(\d{4})/i);
+  if (!match) return null;
   const months: Record<string, number> = {
     enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5,
     julio: 6, agosto: 7, septiembre: 8, octubre: 9,
     noviembre: 10, diciembre: 11,
   };
-  const match = normalized.match(/(\d{1,2})-(\w+)-(\d{4})/i);
-  if (!match) return null;
   const month = months[match[2].toLowerCase()];
   if (month === undefined) return null;
-  return new Date(Number(match[3]), month, Number(match[1]));
+  const year = Number(match[3]);
+  const day = Number(match[1]);
+  const parsed = new Date(year, month, day);
+  if (parsed.getFullYear() !== year || parsed.getMonth() !== month || parsed.getDate() !== day) return null;
+  return parsed;
+};
+
+const isValidCalendarDate = (year: number, month: number, day: number): boolean => {
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+};
+
+const parsePublicationDate = (value: string): Date | null => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const isoDate = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
+  if (isoDate && !isValidCalendarDate(Number(isoDate[1]), Number(isoDate[2]), Number(isoDate[3]))) {
+    return null;
+  }
+
+  const rfcDate = trimmed.match(/^(?:[A-Za-z]{3},\s*)?(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\b/);
+  if (rfcDate) {
+    const months: Record<string, number> = {
+      jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+      jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+    };
+    const month = months[rfcDate[2].toLowerCase()];
+    if (!month || !isValidCalendarDate(Number(rfcDate[3]), month, Number(rfcDate[1]))) return null;
+  }
+
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const getRecentNewsBounds = (now: Date): { start: number; end: number } => {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const originalDay = start.getUTCDate();
+  start.setUTCDate(1);
+  start.setUTCMonth(start.getUTCMonth() - 2);
+  const lastDayOfTargetMonth = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+  start.setUTCDate(Math.min(originalDay, lastDayOfTargetMonth));
+
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  return { start: start.getTime(), end: end.getTime() };
+};
+
+export const filterRecentNews = (articles: NewsArticle[], now = new Date()): NewsArticle[] => {
+  const { start, end } = getRecentNewsBounds(now);
+  return articles.filter((article) => {
+    const publishedAt = parsePublicationDate(article.publishedAt)?.getTime();
+    return publishedAt !== undefined && publishedAt >= start && publishedAt < end;
+  });
 };
 
 const themePattern =
@@ -107,6 +158,9 @@ const themePattern =
 
 const isThemeValid = (source: NewsSource, title: string, summary: string): boolean => {
   const haystack = `${title} ${summary}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (source.id === 'spacechina') {
+    return /卫星|火箭|航天|空间站|太空|探月/.test(haystack);
+  }
   if (source.id === 'fiuba') {
     const excluded =
       /inscripcion|inscripciones|convocatoria|deporte|curs|calendar|calendario|memoria|fallecimiento|muestra|museos|capilla|beca|administrativo|compras|licitacion|licencia|credencial estudiantil|junta directiva|directoras|nodocentes|social|de graduados|graduacion|graduados/;
@@ -134,8 +188,8 @@ const makeArticle = (
 ): NewsArticle | null => {
   const cleanTitle = decodeHtml(title);
   const cleanSummary = decodeHtml(summary);
-  const parsedDate = new Date(publishedAt);
-  if (!cleanTitle || !originalUrl || Number.isNaN(parsedDate.getTime())) return null;
+  const parsedDate = parsePublicationDate(publishedAt);
+  if (!cleanTitle || !originalUrl || !parsedDate) return null;
   if (!isThemeValid(source, cleanTitle, cleanSummary)) return null;
   const category = inferCategory(`${cleanTitle} ${cleanSummary}`);
   return {
@@ -237,26 +291,38 @@ const fetchFiubaHtml = async (source: NewsSource): Promise<NewsArticle[]> => {
   const html = await response.text();
   const cardPattern =
     /<a[^>]+href="(\/noticias\/[^"]+)"[^>]*>[\s\S]*?<img[^>]+src="([^"]+)"[^>]*>[\s\S]*?<div[^>]+news-title-box[^>]*>([\s\S]*?)<\/div>[\s\S]*?<p[^>]+news-text-box[^>]*>([\s\S]*?)<\/p>[\s\S]*?<span[^>]*>([^<]+)<\/span>/gi;
-  const articles: NewsArticle[] = [];
+  const candidates: { url: string; image: string; title: string; summary: string; date: Date | null }[] = [];
   let match: RegExpExecArray | null;
   while ((match = cardPattern.exec(html)) !== null) {
     const dateText = decodeHtml(match[5]);
-    const dateMatch = dateText.match(/(\d{1,2})\s+de\s+([a-z]+)(?:,\s*\d{1,2}\.\d{2})?/i);
-    const parsed = dateMatch
-      ? parseSpanishDate(`${dateMatch[1]} de ${dateMatch[2]} de ${new Date().getFullYear()}`)
-      : null;
-    if (!parsed) continue;
-    const article = makeArticle(
-      source,
-      match[3],
-      match[4],
-      absoluteUrl(match[1], source.websiteUrl),
-      parsed.toISOString(),
-      absoluteUrl(match[2], source.websiteUrl)
-    );
-    if (article) articles.push(article);
+    candidates.push({
+      url: absoluteUrl(match[1], source.websiteUrl),
+      image: absoluteUrl(match[2], source.websiteUrl),
+      title: match[3],
+      summary: match[4],
+      date: parseSpanishDate(dateText),
+    });
   }
-  return articles;
+
+  return (await Promise.all(candidates.slice(0, 12).map(async (candidate) => {
+    let publishedAt = candidate.date;
+    if (!publishedAt) {
+      const articleResponse = await fetch(candidate.url);
+      if (!articleResponse.ok) return null;
+      const articleHtml = await articleResponse.text();
+      const dateText = articleHtml.match(/(\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4})/i)?.[1];
+      publishedAt = dateText ? parseSpanishDate(dateText) : null;
+    }
+    if (!publishedAt) return null;
+    return makeArticle(
+      source,
+      candidate.title,
+      candidate.summary,
+      candidate.url,
+      publishedAt.toISOString(),
+      candidate.image
+    );
+  }))).filter((article): article is NewsArticle => article !== null);
 };
 
 const fetchArgentineHtml = async (source: NewsSource): Promise<NewsArticle[]> => {
@@ -269,15 +335,12 @@ const fetchArgentineHtml = async (source: NewsSource): Promise<NewsArticle[]> =>
   let match: RegExpExecArray | null;
   while ((match = cardPattern.exec(html)) !== null) {
     const block = match[2];
-    const dateMatch =
-      block.match(/<time[^>]*datetime=['"]([^'"]+)['"]/i) ??
-      block.match(/(\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4})/i);
+    const machineDate = block.match(/<time[^>]*datetime=['"]([^'"]+)['"]/i);
+    const textDate = block.match(/(\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4})/i);
     const titleMatch = block.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
-    if (!dateMatch || !titleMatch) continue;
-    const parsed = dateMatch[1].includes('-')
-      ? new Date(`${dateMatch[1].slice(0, 10)}T12:00:00Z`)
-      : parseSpanishDate(dateMatch[1]);
-    if (!parsed) continue;
+    if ((!machineDate && !textDate) || !titleMatch) continue;
+    const publishedAt = machineDate?.[1] ?? (textDate ? parseSpanishDate(textDate[1])?.toISOString() : undefined);
+    if (!publishedAt) continue;
     const afterTitle = block.slice(block.indexOf(titleMatch[0]) + titleMatch[0].length);
     const summary = decodeHtml(afterTitle.split('<')[0]);
     const imageMatch = block.match(/background-image:url\(([^)]+)\)/i);
@@ -286,7 +349,7 @@ const fetchArgentineHtml = async (source: NewsSource): Promise<NewsArticle[]> =>
       titleMatch[1],
       summary,
       absoluteUrl(match[1], 'https://www.argentina.gob.ar'),
-      parsed.toISOString(),
+      publishedAt,
       imageMatch?.[1] ? imageMatch[1].replace(/["']/g, '') : ''
     );
     if (article) articles.push(article);
@@ -313,7 +376,12 @@ const fetchConicetHtml = async (source: NewsSource): Promise<NewsArticle[]> => {
     const dateParsed = dateText.match(/(\d{1,2})\/(\d{1,2})\/(\d{2})/);
     let publishedAt = '';
     if (dateParsed) {
-      publishedAt = new Date(2000 + Number(dateParsed[3]), Number(dateParsed[2]) - 1, Number(dateParsed[1])).toISOString();
+      const shortYear = Number(dateParsed[3]);
+      const year = shortYear < 70 ? 2000 + shortYear : 1900 + shortYear;
+      const month = Number(dateParsed[2]);
+      const day = Number(dateParsed[1]);
+      if (!isValidCalendarDate(year, month, day)) continue;
+      publishedAt = new Date(year, month - 1, day).toISOString();
     } else {
       continue;
     }
@@ -374,6 +442,44 @@ const fetchEsaHtml = async (source: NewsSource): Promise<NewsArticle[]> => {
   return articles;
 };
 
+const fetchSpaceChinaHtml = async (source: NewsSource): Promise<NewsArticle[]> => {
+  const response = await fetch(source.listingUrl!);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const html = await response.text();
+  const candidates: { url: string; title: string }[] = [];
+  const listItemPattern = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+  let itemMatch: RegExpExecArray | null;
+
+  while ((itemMatch = listItemPattern.exec(html)) !== null) {
+    const linkMatch = itemMatch[1].match(/<a[^>]+href=["']([^"']+\/content\.html)["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (!linkMatch) continue;
+    candidates.push({
+      url: absoluteUrl(linkMatch[1], source.listingUrl!),
+      title: linkMatch[2],
+    });
+  }
+
+  return (await Promise.all(candidates.slice(0, 15).map(async (candidate) => {
+    const articleResponse = await fetch(candidate.url);
+    if (!articleResponse.ok) return null;
+    const articleHtml = await articleResponse.text();
+    const dateMatch = articleHtml.match(/日期：\s*(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日/);
+    if (!dateMatch) return null;
+    const year = Number(dateMatch[1]);
+    const month = Number(dateMatch[2]);
+    const day = Number(dateMatch[3]);
+    if (!isValidCalendarDate(year, month, day)) return null;
+    return makeArticle(
+      source,
+      candidate.title,
+      '',
+      candidate.url,
+      new Date(year, month - 1, day).toISOString(),
+      ''
+    );
+  }))).filter((article): article is NewsArticle => article !== null);
+};
+
 export const fetchNewsFromSource = async (source: NewsSource): Promise<NewsArticle[]> => {
   if (!source.enabled) return [];
   if (source.adapter === 'wordpress-api' || source.id === 'nexciencia') {
@@ -383,10 +489,74 @@ export const fetchNewsFromSource = async (source: NewsSource): Promise<NewsArtic
     return fetchRssSource(source);
   }
   if (source.id === 'fiuba') return fetchFiubaHtml(source);
+  if (source.id === 'spacechina') return fetchSpaceChinaHtml(source);
   if (source.id === 'conicet') return fetchConicetHtml(source);
   if (source.id === 'esa') return fetchEsaHtml(source);
   if (source.id === 'cnea' || source.id === 'inti') return fetchArgentineHtml(source);
   return [];
+};
+
+const canonicalArticleUrl = (value: string): string => {
+  try {
+    const url = new URL(value);
+    url.hash = '';
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+    url.searchParams.forEach((_, key) => {
+      if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) {
+        url.searchParams.delete(key);
+      }
+    });
+    url.searchParams.sort();
+    url.pathname = url.pathname.replace(/\/+$/, '') || '/';
+    return url.toString();
+  } catch {
+    return value.trim();
+  }
+};
+
+const deduplicateNews = (articles: NewsArticle[]): NewsArticle[] => {
+  const sorted = [...articles].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
+  const seen = new Set<string>();
+  return sorted.filter((article) => {
+    const key = canonicalArticleUrl(article.originalUrl) || article.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+export const distributeNewsBySource = (articles: NewsArticle[]): NewsArticle[] => {
+  const groups = new Map<string, NewsArticle[]>();
+  deduplicateNews(articles).forEach((article) => {
+    const source = article.sourceName.trim().toLocaleLowerCase();
+    const sourceArticles = groups.get(source) ?? [];
+    sourceArticles.push(article);
+    groups.set(source, sourceArticles);
+  });
+
+  const sourceNames = Array.from(groups.keys()).sort((a, b) => {
+    const latestA = groups.get(a)?.[0]?.publishedAt ?? '';
+    const latestB = groups.get(b)?.[0]?.publishedAt ?? '';
+    return latestB.localeCompare(latestA) || a.localeCompare(b);
+  });
+  const sourceIndexes = new Map(sourceNames.map((sourceName) => [sourceName, 0]));
+  const result: NewsArticle[] = [];
+  let added = true;
+
+  while (added) {
+    added = false;
+    for (const sourceName of sourceNames) {
+      const index = sourceIndexes.get(sourceName) ?? 0;
+      const article = groups.get(sourceName)?.[index];
+      if (!article) continue;
+      result.push(article);
+      sourceIndexes.set(sourceName, index + 1);
+      added = true;
+    }
+  }
+  return result;
 };
 
 export const fetchAllNews = async (sources: NewsSource[]): Promise<{
@@ -397,9 +567,10 @@ export const fetchAllNews = async (sources: NewsSource[]): Promise<{
   const articles: NewsArticle[] = [];
   const errors: string[] = [];
   const diagnostics: NewsSourceDiagnostic[] = [];
+  const checkedAt = new Date();
 
   await Promise.all(sources.map(async (source) => {
-    const lastChecked = new Date().toISOString();
+    const lastChecked = checkedAt.toISOString();
     if (!source.enabled) {
       diagnostics.push({
         sourceId: source.id,
@@ -419,16 +590,19 @@ export const fetchAllNews = async (sources: NewsSource[]): Promise<{
     try {
       const sourceArticles = await fetchNewsFromSource(source);
       obtained = sourceArticles.length;
-      articles.push(...sourceArticles);
+      const validArticles = sourceArticles.filter((article) =>
+        parsePublicationDate(article.publishedAt) !== null
+      );
+      articles.push(...validArticles);
       diagnostics.push({
         sourceId: source.id,
         name: source.shortName,
         originUrl: source.listingUrl ?? source.feedUrl ?? source.websiteUrl,
         mechanism: source.adapter ?? source.integrationType,
-        status: sourceArticles.length ? 'ok' : 'empty',
+        status: validArticles.length ? 'ok' : 'empty',
         obtained,
-        valid: sourceArticles.length,
-        discarded: 0,
+        valid: validArticles.length,
+        discarded: obtained - validArticles.length,
         lastChecked,
       });
     } catch (error) {
@@ -449,62 +623,11 @@ export const fetchAllNews = async (sources: NewsSource[]): Promise<{
     }
   }));
 
-  const deduplicated = Array.from(
-    new Map(articles.map((article) => [article.originalUrl || article.id, article])).values()
-  ).sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
-
-  diagnostics.forEach((diagnostic) => {
-    if (diagnostic.status === 'ok') {
-      const valid = deduplicated.filter((article) => article.sourceName === diagnostic.name).length;
-      diagnostic.valid = valid;
-    }
-  });
+  const deduplicated = deduplicateNews(articles);
 
   return { articles: deduplicated, errors, diagnostics };
 };
 
 export const balanceNewsForEditorial = (articles: NewsArticle[], limit = 6): NewsArticle[] => {
-  const unique = Array.from(
-    new Map(articles.map((article) => [article.originalUrl || article.id, article])).values()
-  ).sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
-
-  const groups = new Map<string, NewsArticle[]>();
-  unique.forEach((article) => {
-    const sourceArticles = groups.get(article.sourceName) ?? [];
-    sourceArticles.push(article);
-    groups.set(article.sourceName, sourceArticles);
-  });
-
-  const sourceNames = Array.from(groups.keys()).sort((a, b) => {
-    const latestA = groups.get(a)?.[0]?.publishedAt ?? '';
-    const latestB = groups.get(b)?.[0]?.publishedAt ?? '';
-    return latestB.localeCompare(latestA);
-  });
-  const sourceIndexes = new Map(sourceNames.map((sourceName) => [sourceName, 0]));
-  const result: NewsArticle[] = [];
-
-  while (result.length < limit) {
-    let added = false;
-    for (const sourceName of sourceNames) {
-      if (result.length >= limit) break;
-      const count = result.filter((item) => item.sourceName === sourceName).length;
-      if (count >= 2) continue;
-      const sourceIndex = sourceIndexes.get(sourceName) ?? 0;
-      const article = groups.get(sourceName)?.[sourceIndex];
-      if (!article) continue;
-      result.push(article);
-      sourceIndexes.set(sourceName, sourceIndex + 1);
-      added = true;
-    }
-    if (!added) break;
-  }
-
-  if (result.length < limit) {
-    const ids = new Set(result.map((article) => article.id));
-    for (const article of unique) {
-      if (result.length >= limit) break;
-      if (!ids.has(article.id)) result.push(article);
-    }
-  }
-  return result;
+  return distributeNewsBySource(filterRecentNews(articles)).slice(0, limit);
 };

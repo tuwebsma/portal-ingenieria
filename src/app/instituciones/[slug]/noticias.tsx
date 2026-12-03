@@ -36,6 +36,7 @@ export default function InstitutionNewsListPage() {
             NEWS_SOURCES.find((source) => source.shortName === article.sourceName)?.id === institution.id
           )
           .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+          .slice(0, 8)
       );
     }).finally(() => {
       if (active) setLoading(false);

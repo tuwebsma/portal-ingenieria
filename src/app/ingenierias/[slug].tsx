@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, Link } from 'expo-router';
-import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
-import { PageContainer } from '@/components/PageContainer';
 import { NewsCard } from '@/components/NewsCard';
+import { PageContainer } from '@/components/PageContainer';
 import { SectionTitle } from '@/components/SectionTitle';
-import { COLORS, SPACING, RADIUS, SHADOWS } from '@/constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { ENGINEERING_BRANCHES } from '@/data/engineering';
 import { NEWS_SOURCES } from '@/data/news-sources';
 import { fetchAllNews } from '@/lib/newsIntegration';
 import { NewsArticle } from '@/types';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { Link, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 export default function EngineeringDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -63,7 +63,7 @@ export default function EngineeringDetailPage() {
             return keywords.some((keyword) => haystack.includes(keyword));
           })
           .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-          .slice(0, 6)
+          .slice(0, 8)
       );
     }).finally(() => {
       if (active) setLoadingNews(false);
@@ -134,62 +134,22 @@ export default function EngineeringDetailPage() {
         <View style={styles.mainContent}>
           {/* Overview */}
           <View style={styles.cardSection}>
-            <Text style={styles.sectionHeader}>Visión General de la Disciplina</Text>
             <Text style={styles.bodyParagraph}>{branch.fullDescription}</Text>
 
-            <View style={styles.impactBox}>
-              <View style={styles.impactIconRow}>
-                <Ionicons name="trending-up" size={18} color={COLORS.primary} />
-                <Text style={styles.impactTitle}>Impacto Industrial y Estratégico</Text>
-              </View>
-              <Text style={styles.impactText}>{branch.careerImpact}</Text>
-            </View>
+            
           </View>
 
           {/* Subdisciplines & Key Areas */}
-          <View style={styles.cardSection}>
-            <Text style={styles.sectionHeader}>Campos de Especialización e Investigación</Text>
-            <View style={styles.areasGrid}>
-              {branch.keyAreas.map((area, idx) => (
-                <View key={idx} style={styles.areaItem}>
-                  <View style={styles.areaDot} />
-                  <Text style={styles.areaText}>{area}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          
 
           {/* Flagship Projects */}
-          <View style={styles.cardSection}>
-            <Text style={styles.sectionHeader}>Proyectos Emblemáticos</Text>
-            {branch.flagshipProjects.map((project, idx) => (
-              <View key={idx} style={styles.projectCard}>
-                <View style={styles.projectHeader}>
-                  <Text style={styles.projectName}>{project.name}</Text>
-                  <View style={styles.countryBadge}>
-                    <Ionicons name="globe-outline" size={12} color={COLORS.primary} />
-                    <Text style={styles.countryBadgeText}>{project.country}</Text>
-                  </View>
-                </View>
-                <Text style={styles.projectDescription}>{project.description}</Text>
-              </View>
-            ))}
-          </View>
+          
         </View>
 
         {/* Right Sidebar */}
         <View style={[styles.sidebar, !isDesktop && styles.sidebarFull]}>
           {/* Technologies Box */}
-          <View style={styles.sidebarCard}>
-            <Text style={styles.sidebarTitle}>Tecnologías & Herramientas</Text>
-            <View style={styles.techTagsRow}>
-              {branch.technologies.map((tech, idx) => (
-                <View key={idx} style={styles.techTag}>
-                  <Text style={styles.techTagText}>{tech}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          
 
           {/* Quick Nav other branches */}
           <View style={styles.sidebarCard}>

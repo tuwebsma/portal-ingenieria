@@ -3,7 +3,7 @@ import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { Ionicons } from '@expo/vector-icons';
 import { Link, usePathname, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 interface HeaderProps {
   onSearchPress?: () => void;
@@ -23,14 +23,13 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPress }) => {
 
   return (
     <View style={styles.headerWrapper}>
-      {/* Top Banner Ticker */}
       <View style={styles.topBar}>
         <View style={styles.topBarContainer}>
           <View style={styles.topBarLeft}>
             <View style={styles.liveDot} />
-            <Text style={styles.topBarText}>EDICIÓN CIENTÍFICA & TECNOLÓGICA</Text>
-            <Text style={styles.topBarDivider}>|</Text>
-            <Text style={styles.topBarLocation}>ARGENTINA & EL MUNDO</Text>
+            <Text style={styles.topBarText}>PORTAL EN DIRECTO</Text>
+            <Text style={styles.topBarDivider}>/</Text>
+            <Text style={styles.topBarLocation}>CIENCIA · INDUSTRIA · INNOVACIÓN</Text>
           </View>
           <View style={styles.topBarRight}>
             <Text style={styles.topBarDate}>
@@ -54,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPress }) => {
                   <Text style={styles.brandTitle}>PORTAL</Text>
                   <Text style={styles.brandTitleAccent}>INGENIERÍA</Text>
                 </View>
-                <Text style={styles.brandTagline}>REVISTA DIGITAL & DIRECTORIO I+D</Text>
+                <Text style={styles.brandTagline}>REVISTA DIGITAL</Text>
               </View>
             </View>
           </Link>
@@ -155,6 +154,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     zIndex: 100,
+    ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 0 } as any) : {}),
     ...SHADOWS.header,
   },
   topBar: {

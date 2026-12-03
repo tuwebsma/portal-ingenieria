@@ -6,7 +6,7 @@ import { PageContainer } from '@/components/PageContainer';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { INSTITUTIONS } from '@/data/institutions';
 import { openExternalLink } from '@/lib/utils';
-import { Image } from 'expo-image';
+import { InstitutionLogo } from '@/components/InstitutionLogo';
 import { NewsCard } from '@/components/NewsCard';
 import { NEWS_SOURCES } from '@/data/news-sources';
 import { fetchAllNews } from '@/lib/newsIntegration';
@@ -70,13 +70,7 @@ export default function InstitutionDetailPage() {
   return (
     <PageContainer>
       <View style={styles.header}>
-        {institution.logoUrl ? (
-          <Image source={{ uri: institution.logoUrl }} style={styles.logo} contentFit="contain" />
-        ) : (
-          <View style={styles.logoPlaceholder}>
-            <Text style={styles.logoPlaceholderText}>{institution.acronym}</Text>
-          </View>
-        )}
+        <InstitutionLogo institution={institution} style={styles.logo} />
         <Text style={styles.kicker}>{institution.acronym}</Text>
         <Text style={styles.title}>{institution.name}</Text>
         <Text style={styles.location}>{institution.country} · {institution.city}</Text>
@@ -109,7 +103,7 @@ export default function InstitutionDetailPage() {
       </View>
 
       <View style={styles.related}>
-        <Text style={styles.sectionTitle}>Últimas 6 noticias</Text>
+        <Text style={styles.sectionTitle}>Últimas 8 noticias</Text>
         {loadingNews ? (
           <View style={styles.newsStatus}>
             <ActivityIndicator size="small" color={COLORS.primary} />
@@ -117,11 +111,11 @@ export default function InstitutionDetailPage() {
         ) : institutionNews.length > 0 ? (
           <>
             <View style={[styles.newsGrid, isDesktop ? styles.grid3 : isTablet ? styles.grid2 : styles.grid1]}>
-              {institutionNews.slice(0, 6).map((article) => (
+              {institutionNews.slice(0, 8).map((article) => (
                 <NewsCard key={article.id} article={article} variant="vertical" />
               ))}
             </View>
-            {institutionNews.length > 6 && (
+            {institutionNews.length > 8 && (
               <Link href={`/instituciones/${institution.slug}/noticias` as any} asChild>
                 <Pressable style={styles.primaryButton}>
                   <Text style={styles.primaryButtonText}>VER TODAS LAS NOTICIAS DE ESTA INSTITUCIÓN</Text>
@@ -143,21 +137,8 @@ const styles = StyleSheet.create({
     width: 180,
     height: 72,
     marginBottom: 12,
-  },
-  logoPlaceholder: {
-    width: 180,
-    height: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceAlt,
-    marginBottom: 12,
-  },
-  logoPlaceholderText: {
-    color: COLORS.primaryDark,
-    fontSize: 16,
-    fontWeight: '900',
+    borderRadius: RADIUS.sm,
+    padding: 5,
   },
   header: {
     borderBottomWidth: 3,

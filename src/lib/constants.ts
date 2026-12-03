@@ -11,7 +11,7 @@ export interface NavigationItem {
 export const NAVIGATION_ITEMS: NavigationItem[] = [
   { label: 'Inicio', path: '/' },
   { label: 'Ingenierías', path: '/ingenierias' },
-  { label: 'Actualidad', path: '/actualidad' },
+  { label: 'Noticias', path: '/actualidad' },
   { label: 'Instituciones', path: '/instituciones' },
   { label: 'Publicaciones', path: '/publicaciones' },
 ];

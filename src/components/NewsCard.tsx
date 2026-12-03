@@ -124,9 +124,8 @@ const styles = StyleSheet.create({
   verticalCard: {
     flexGrow: 1,
     flexBasis: 280,
-    maxWidth: 380,
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.sm,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -210,7 +209,7 @@ const styles = StyleSheet.create({
   horizontalCard: {
     flexDirection: 'row',
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.sm,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,

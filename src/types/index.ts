@@ -97,6 +97,7 @@ export interface Institution {
   description: string;
   websiteUrl: string;
   logoUrl?: string;
+  logoBackgroundColor?: string;
   focusAreas: string[];
   flagshipProjects: string[];
   establishedYear: number;

@@ -8,11 +8,10 @@ export default function PublicacionesScreen() {
   return (
     <PageContainer>
       <View style={styles.issueHeader}>
-        <Text style={styles.kicker}>Biblioteca editorial</Text>
+        <Text style={styles.kicker}>Biblioteca editorial · Archivo técnico</Text>
         <Text style={styles.title}>Publicaciones científicas y técnicas</Text>
         <Text style={styles.deck}>
-          Próximamente: revistas, informes, documentos técnicos y papers organizados por
-          disciplina e institución.
+          Revistas, informes, documentos técnicos y papers organizados para consulta especializada.
         </Text>
       </View>
 

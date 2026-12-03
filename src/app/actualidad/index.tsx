@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Link } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { PageContainer } from '@/components/PageContainer';
-import { COLORS, RADIUS, SPACING } from '@/constants/theme';
-import { NEWS_SOURCES } from '@/data/news-sources';
-import { CATEGORIES } from '@/data/categories';
 import { FeaturedNews } from '@/components/FeaturedNews';
 import { NewsCard } from '@/components/NewsCard';
-import { balanceNewsForEditorial, fetchAllNews } from '@/lib/newsIntegration';
+import { PageContainer } from '@/components/PageContainer';
+import { COLORS, RADIUS, SPACING } from '@/constants/theme';
+import { CATEGORIES } from '@/data/categories';
+import { NEWS_SOURCES } from '@/data/news-sources';
+import { distributeNewsBySource, fetchAllNews, filterRecentNews } from '@/lib/newsIntegration';
 import { NewsArticle, NewsSourceDiagnostic } from '@/types';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 export default function ActualidadScreen() {
   const { width } = useWindowDimensions();
@@ -17,9 +16,9 @@ export default function ActualidadScreen() {
   const isTablet = width >= 600 && width < 900;
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
-  const [diagnostics, setDiagnostics] = useState<NewsSourceDiagnostic[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [category, setCategory] = useState('Todas');
 
   useEffect(() => {
     let active = true;
@@ -27,7 +26,7 @@ export default function ActualidadScreen() {
 
     const loadNews = Platform.OS === 'web'
       ? fetch('/api/news', { headers: { Accept: 'application/json' } }).then(async (response) => {
-          if (!response.ok) throw new Error(`Actualidad: respuesta HTTP ${response.status}`);
+          if (!response.ok) throw new Error(`Noticias: respuesta HTTP ${response.status}`);
           return response.json() as Promise<{ articles: NewsArticle[]; errors: string[]; diagnostics: NewsSourceDiagnostic[] }>;
         })
       : fetchAllNews(NEWS_SOURCES);
@@ -35,18 +34,12 @@ export default function ActualidadScreen() {
     loadNews
       .then((result) => {
         if (!active) return;
-        const balanced = balanceNewsForEditorial(result.articles, 6);
-        const balancedIds = new Set(balanced.map((article) => article.id));
-        setArticles([
-          ...balanced,
-          ...result.articles.filter((article) => !balancedIds.has(article.id)),
-        ]);
+        setArticles(distributeNewsBySource(result.articles));
         setErrors(result.errors);
-        setDiagnostics(result.diagnostics ?? []);
       })
       .catch((error) => {
         if (!active) return;
-        setErrors([error instanceof Error ? error.message : 'No se pudo actualizar Actualidad.']);
+        setErrors([error instanceof Error ? error.message : 'No se pudo actualizar Noticias.']);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -57,33 +50,83 @@ export default function ActualidadScreen() {
     };
   }, [refreshKey]);
 
-  const featuredArticle = articles[0];
-  const secondaryArticles = articles.slice(1);
+  const generalArticles = useMemo(
+    () => distributeNewsBySource(filterRecentNews(articles)),
+    [articles]
+  );
+
+  const categoryArticles = useMemo(() => {
+    if (category === 'Todas') return [];
+    const selected = CATEGORIES.find((item) => item.name === category);
+    const terms = `${selected?.name ?? category} ${selected?.description ?? ''}`
+      .toLowerCase()
+      .split(/[^a-záéíóúñ0-9]+/)
+      .filter((term) => term.length > 3);
+
+    return articles
+      .filter((article) => {
+        const haystack = `${article.title} ${article.summary} ${article.categoryName} ${article.category} ${(article.tags ?? []).join(' ')}`
+          .toLowerCase();
+        return terms.some((term) => haystack.includes(term));
+      })
+      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+      .slice(0, 8);
+  }, [articles, category]);
+
+  const featuredArticle = category === 'Todas'
+    ? (generalArticles[0] ?? null)
+    : (categoryArticles[0] ?? null);
+  const visibleArticles = category === 'Todas'
+    ? generalArticles.slice(1)
+    : categoryArticles.slice(1);
 
   return (
     <PageContainer>
       <View style={styles.issueHeader}>
-        <Text style={styles.kicker}>Actualidad</Text>
-        <Text style={styles.title}>Ciencia, tecnología e ingeniería</Text>
+        <View style={styles.issueNumber}>
+          <Text style={styles.issueNumberText}>NOTICIAS</Text>
+        </View>
+        <Text style={styles.title}>Últimas Noticias Tecnológicas</Text>
         <Text style={styles.deck}>
-          Cobertura editorial preparada para publicar avances oficiales de organismos,
-          universidades y centros de investigación de Argentina y el mundo.
+          Avances oficiales de organismos, universidades y centros de investigación.
         </Text>
       </View>
+
+      <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryNav}>
+        {['Todas', ...CATEGORIES.map((item) => item.name)].map((name) => (
+          <Pressable
+            key={name}
+            style={[styles.categoryButton, category === name && styles.categoryButtonActive]}
+            onPress={() => setCategory(name)}
+          >
+            <Text style={[styles.categoryButtonText, category === name && styles.categoryButtonTextActive]}>{name}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
 
       {loading ? (
         <View style={styles.emptyState}>
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.emptyTitle}>Actualizando las fuentes oficiales</Text>
         </View>
+      ) : category !== 'Todas' && categoryArticles.length === 0 ? (
+        <View style={styles.emptyState}>
+          <View style={styles.emptyIcon}>
+            <Ionicons name="newspaper-outline" size={32} color={COLORS.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>No hay noticias disponibles para {category}</Text>
+          <Text style={styles.emptyText}>
+            No se encontraron publicaciones de esta categoría en las fuentes oficiales disponibles.
+          </Text>
+        </View>
       ) : featuredArticle ? (
         <View>
           <FeaturedNews article={featuredArticle} />
-          {secondaryArticles.length > 0 && (
+          {visibleArticles.length > 0 && (
             <View style={styles.resultsHeader}>
               <Text style={styles.resultsTitle}>Últimas publicaciones</Text>
               <Text style={styles.resultsMeta}>
-                {articles.length} novedades · ordenadas de más reciente a más antigua
+                {visibleArticles.length} novedades · {category}
               </Text>
             </View>
           )}
@@ -93,7 +136,7 @@ export default function ActualidadScreen() {
               isDesktop ? styles.grid3 : isTablet ? styles.grid2 : styles.grid1,
             ]}
           >
-            {secondaryArticles.map((article) => (
+            {visibleArticles.map((article) => (
               <NewsCard key={article.id} article={article} variant="vertical" />
             ))}
           </View>
@@ -126,66 +169,56 @@ export default function ActualidadScreen() {
         </View>
       )}
 
-      <View style={styles.editorialGrid}>
-        <View style={styles.panel}>
-          <Text style={styles.panelTitle}>Secciones previstas</Text>
-          {CATEGORIES.map((category) => (
-            <View key={category.slug} style={styles.categoryRow}>
-              <Text style={styles.categoryName}>{category.name}</Text>
-              <Text style={styles.categoryCount}>Próximamente</Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.panel}>
-          <Text style={styles.panelTitle}>Estado de fuentes oficiales</Text>
-          {(diagnostics.length ? diagnostics : NEWS_SOURCES.map((source) => ({
-            sourceId: source.id,
-            name: source.shortName,
-            originUrl: source.websiteUrl,
-            mechanism: 'pending',
-            status: 'disabled',
-            obtained: 0,
-            valid: 0,
-            discarded: 0,
-            lastChecked: '',
-          }))).map((diagnostic) => (
-            <View key={diagnostic.sourceId} style={styles.sourceRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sourceName}>{diagnostic.name}</Text>
-                <Text style={styles.sourceMeta}>
-                  {diagnostic.status === 'ok'
-                    ? `${diagnostic.valid} válidas`
-                    : diagnostic.status === 'disabled'
-                      ? 'Pendiente'
-                      : diagnostic.status === 'error'
-                        ? (diagnostic as NewsSourceDiagnostic).error
-                        : 'Sin publicaciones'}
-                </Text>
-              </View>
-              <Text style={[styles.sourceStatus, diagnostic.status === 'ok' && styles.sourceStatusOk]}>
-                {diagnostic.status.toUpperCase()}
-              </Text>
-            </View>
-          ))}
-          <Link href="/instituciones" asChild>
-            <Pressable style={styles.directoryLink}>
-              <Text style={styles.directoryLinkText}>Ver instituciones</Text>
-              <Ionicons name="arrow-forward" size={14} color={COLORS.primary} />
-            </Pressable>
-          </Link>
-        </View>
-      </View>
+      
     </PageContainer>
   );
 }
 
 const styles = StyleSheet.create({
   issueHeader: {
-    borderBottomWidth: 3,
-    borderBottomColor: COLORS.primaryDark,
+    borderTopWidth: 5,
+    borderTopColor: COLORS.primary,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
     paddingBottom: SPACING.lg,
     marginBottom: SPACING.lg,
+  },
+  issueNumber: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.primaryDark,
+    marginTop: 12,
+    marginBottom: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  issueNumberText: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+  },
+  categoryNav: {
+    gap: 8,
+    paddingBottom: SPACING.md,
+  },
+  categoryButton: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  categoryButtonActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  categoryButtonText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  categoryButtonTextActive: {
+    color: COLORS.white,
   },
   kicker: {
     color: COLORS.primary,

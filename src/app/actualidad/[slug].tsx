@@ -18,7 +18,7 @@ export default function ArticleDetailPage() {
         <Link href="/actualidad" asChild>
           <Pressable style={styles.button}>
             <Ionicons name="arrow-back" size={16} color={COLORS.white} />
-            <Text style={styles.buttonText}>Volver a Actualidad</Text>
+            <Text style={styles.buttonText}>Volver a Noticias</Text>
           </Pressable>
         </Link>
       </View>
