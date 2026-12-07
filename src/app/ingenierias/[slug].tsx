@@ -7,7 +7,7 @@ import { NEWS_ARTICLES } from '@/data/news';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 export default function EngineeringDetailPage() {
@@ -15,8 +15,31 @@ export default function EngineeringDetailPage() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const isTablet = width >= 600 && width < 900;
+  const [slideIndex, setSlideIndex] = useState(0);
 
   const branch = ENGINEERING_BRANCHES.find((b) => b.slug === slug);
+
+  // Carrusel con la imagen principal de la carrera + imágenes locales de apoyo
+  const carouselImages = branch
+    ? [
+        branch.bannerImage,
+        ...ENGINEERING_BRANCHES.filter((b) => b.slug !== branch.slug && b.bannerImage)
+          .slice(0, 2)
+          .map((b) => b.bannerImage),
+      ].filter(Boolean)
+    : [];
+
+  useEffect(() => {
+    setSlideIndex(0);
+  }, [slug]);
+
+  useEffect(() => {
+    if (carouselImages.length <= 1) return;
+    const timer = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % carouselImages.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [carouselImages.length]);
 
   if (!branch) {
     return (
@@ -39,16 +62,16 @@ export default function EngineeringDetailPage() {
     'bioingenieria': ['medicina', 'médica', 'médico', 'salud', 'biología', 'biologica', 'cáncer', 'cancer', 'biomédica'],
     'ingenieria-civil': ['infraestructura', 'civil', 'puente', 'vial', 'construcción', 'construccion', 'obra', 'estructura', 'transporte'],
     'ingenieria-mecanica': ['máquina', 'maquina', 'mecánica', 'mecanica', 'manufactura', 'motor', 'turbina', 'robótica', 'robotica'],
-    'ingenieria-agrimensura': ['geodesia', 'catastro', 'cartografía', 'cartografia', 'observación de la tierra', 'satélite', 'satelite'],
+    'ingenieria-en-agrimensura': ['geodesia', 'catastro', 'cartografía', 'cartografia', 'observación de la tierra', 'satélite', 'satelite'],
     'ingenieria-industrial': ['producción', 'produccion', 'industria', 'manufactura', 'logística', 'logistica', 'proceso'],
     'ingenieria-naval': ['naval', 'barco', 'buque', 'marino', 'puerto', 'oceánico', 'oceanico'],
-    'ingenieria-energia-electrica': ['energía', 'energia', 'eléctrica', 'electrica', 'reactor', 'nuclear', 'eléctrico', 'electrico'],
+    'ingenieria-en-energia-electrica': ['energía', 'energia', 'eléctrica', 'electrica', 'reactor', 'nuclear', 'eléctrico', 'electrico'],
     'ingenieria-quimica': ['química', 'quimica', 'material', 'litio', 'batería', 'bateria', 'procesos'],
     'ingenieria-electronica': ['electrónica', 'electronica', 'electrónico', 'electronico', 'circuito', 'sensor', 'telecomunicaciones', 'radar'],
-    'licenciatura-analisis-sistemas': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'sistemas'],
+    'licenciatura-en-analisis-de-sistemas': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'sistemas'],
     'ingenieria-informatica': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'inteligencia artificial', 'sistemas'],
-    'ingenieria-alimentos': ['alimento', 'alimentaria', 'nutrición', 'nutricion', 'agroalimentaria'],
-    'ingenieria-petroleo': ['petróleo', 'petroleo', 'pozo', 'hidrocarburo', 'energía', 'energia'],
+    'ingenieria-en-alimentos': ['alimento', 'alimentaria', 'nutrición', 'nutricion', 'agroalimentaria'],
+    'ingenieria-en-petroleo': ['petróleo', 'petroleo', 'pozo', 'hidrocarburo', 'energía', 'energia'],
   };
 
   const keywords = keywordsByCareer[branch.slug] ?? [];
@@ -60,9 +83,11 @@ export default function EngineeringDetailPage() {
     .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
     .slice(0, 8);
 
+  const currentImage = carouselImages[slideIndex];
+
   return (
     <PageContainer>
-      {/* Navigation Breadcrumb */}
+      {/* Breadcrumb */}
       <View style={styles.breadcrumbRow}>
         <Link href="/" asChild>
           <Pressable style={styles.breadcrumbLink}>
@@ -79,44 +104,55 @@ export default function EngineeringDetailPage() {
         <Text style={styles.breadcrumbCurrent}>{branch.name}</Text>
       </View>
 
-      {/* Hero Banner */}
-      <View style={styles.heroCard}>
-        {branch.bannerImage ? (
-          <Image source={{ uri: branch.bannerImage }} style={styles.heroBannerImage} contentFit="cover" />
+      {/* Banner superior con carrusel automático sin puntitos */}
+      <View style={styles.heroFullBanner}>
+        {currentImage ? (
+          <Image
+            source={typeof currentImage === 'string' ? { uri: currentImage } : currentImage}
+            style={styles.heroBannerImage}
+            contentFit="cover"
+            transition={450}
+          />
         ) : (
           <View style={styles.heroPlaceholder}>
-            <Ionicons name={branch.icon as any} size={48} color={COLORS.primary} />
+            <Ionicons name={branch.icon as any} size={56} color={COLORS.primary} />
           </View>
         )}
-        <View style={styles.heroOverlay}>
+
+        <View style={styles.heroBottomBar}>
           <View style={styles.iconCircle}>
-            <Ionicons name={branch.icon as any} size={28} color={COLORS.white} />
+            <Ionicons name={branch.icon as any} size={24} color={COLORS.white} />
           </View>
-          <Text style={styles.branchTitle}>{branch.name}</Text>
-          <Text style={styles.branchSubtitle}>{branch.shortDescription}</Text>
+          <View style={styles.heroTitleTexts}>
+            <Text style={styles.kicker}>{branch.knowledgeArea}</Text>
+            <Text style={styles.branchTitle}>{branch.name}</Text>
+          </View>
         </View>
       </View>
 
-      {/* Main Content Layout */}
+      {/* Layout Principal: Descripción ancha + Sidebar compacto a la derecha */}
       <View style={[styles.mainLayout, isDesktop && styles.mainLayoutRow]}>
-        {/* Left Column: Deep Dive */}
         <View style={styles.mainContent}>
-          {/* Overview */}
           <View style={styles.cardSection}>
-            <Text style={styles.bodyParagraph}>{branch.fullDescription}</Text>
+            <Text style={styles.sectionHeader}>Sobre la carrera</Text>
+            {branch.fullDescription.split('\n\n').map((paragraph, index) => (
+              <Text key={index} style={styles.bodyParagraph}>
+                {paragraph}
+              </Text>
+            ))}
           </View>
         </View>
 
-        {/* Right Sidebar */}
         <View style={[styles.sidebar, !isDesktop && styles.sidebarFull]}>
-          {/* Quick Nav other branches */}
           <View style={styles.sidebarCard}>
             <Text style={styles.sidebarTitle}>Otras Especialidades</Text>
-            {ENGINEERING_BRANCHES.filter((b) => b.slug !== branch.slug).slice(0, 5).map((other) => (
+            {ENGINEERING_BRANCHES.filter((b) => b.slug !== branch.slug).slice(0, 6).map((other) => (
               <Link key={other.slug} href={`/ingenierias/${other.slug}` as any} asChild>
                 <Pressable style={styles.otherBranchItem}>
-                  <Ionicons name={other.icon as any} size={16} color={COLORS.primary} />
-                  <Text style={styles.otherBranchText}>{other.name}</Text>
+                  <Ionicons name={other.icon as any} size={15} color={COLORS.primary} />
+                  <Text style={styles.otherBranchText} numberOfLines={1}>
+                    {other.name}
+                  </Text>
                 </Pressable>
               </Link>
             ))}
@@ -189,13 +225,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.textMuted,
   },
-  heroCard: {
-    height: 320,
-    borderRadius: RADIUS.xl,
-    overflow: 'hidden',
+  heroFullBanner: {
+    height: 440,
+    width: '100%',
     position: 'relative',
+    backgroundColor: COLORS.primaryDark,
     marginBottom: SPACING.xl,
-    ...SHADOWS.cardHover,
+    overflow: 'hidden',
   },
   heroBannerImage: {
     width: '100%',
@@ -208,60 +244,74 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.primarySoft,
   },
-  heroOverlay: {
+  heroBottomBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    padding: SPACING.xl,
-    backgroundColor: 'rgba(25, 21, 34, 0.88)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: SPACING.xl,
+    paddingVertical: SPACING.lg,
+    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+  },
+  heroTitleTexts: {
+    flex: 1,
   },
   iconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+  },
+  kicker: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#93C5FD',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
+    marginBottom: 2,
   },
   branchTitle: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '900',
     color: COLORS.white,
-    marginBottom: 6,
     letterSpacing: -0.5,
   },
   branchSubtitle: {
     fontSize: 15,
-    color: '#D1C4E9',
+    color: '#CBD5E1',
     lineHeight: 22,
-    maxWidth: 800,
   },
   mainLayout: {
-    gap: SPACING.xl,
+    gap: SPACING.lg,
     marginBottom: SPACING.xxl,
   },
   mainLayoutRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
   },
   mainContent: {
-    flex: 2,
+    flex: 2.6,
   },
   sidebar: {
-    flex: 1,
-    minWidth: 280,
+    flex: 0.75,
+    minWidth: 230,
+    maxWidth: 270,
   },
   sidebarFull: {
     width: '100%',
+    maxWidth: '100%',
   },
   cardSection: {
     backgroundColor: COLORS.white,
-    padding: SPACING.lg,
+    padding: SPACING.xl,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: SPACING.lg,
     ...SHADOWS.card,
   },
   sectionHeader: {
@@ -273,135 +323,33 @@ const styles = StyleSheet.create({
   bodyParagraph: {
     fontSize: 15,
     color: COLORS.text,
-    lineHeight: 24,
-    marginBottom: 16,
-  },
-  impactBox: {
-    backgroundColor: COLORS.primarySoft,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.primary,
-  },
-  impactIconRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  impactTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.primaryDark,
-  },
-  impactText: {
-    fontSize: 13,
-    color: COLORS.primaryDark,
-    lineHeight: 20,
-  },
-  areasGrid: {
-    gap: 10,
-  },
-  areaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: COLORS.surfaceAlt,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: RADIUS.md,
-  },
-  areaDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.primary,
-  },
-  areaText: {
-    fontSize: 14,
-    color: COLORS.text,
-    fontWeight: '600',
-  },
-  projectCard: {
-    backgroundColor: COLORS.surfaceAlt,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-  },
-  projectHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  projectName: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.primaryDark,
-  },
-  countryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.primarySoft,
-    paddingVertical: 2,
-    paddingHorizontal: 8,
-    borderRadius: RADIUS.sm,
-  },
-  countryBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  projectDescription: {
-    fontSize: 13,
-    color: COLORS.textMuted,
-    lineHeight: 18,
+    lineHeight: 25,
+    marginBottom: 14,
   },
   sidebarCard: {
     backgroundColor: COLORS.white,
-    padding: SPACING.lg,
+    padding: SPACING.md,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: SPACING.lg,
     ...SHADOWS.card,
   },
   sidebarTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     color: COLORS.primaryDark,
-    marginBottom: 12,
-  },
-  techTagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  techTag: {
-    backgroundColor: COLORS.primarySoft,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: RADIUS.sm,
-  },
-  techTagText: {
-    fontSize: 12,
-    color: COLORS.primary,
-    fontWeight: '600',
+    marginBottom: 10,
   },
   otherBranchItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
+    gap: 8,
+    paddingVertical: 9,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
   },
   otherBranchText: {
+    flex: 1,
     fontSize: 13,
     color: COLORS.text,
     fontWeight: '600',

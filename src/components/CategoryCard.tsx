@@ -1,9 +1,9 @@
-import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { COLORS, RADIUS, SHADOWS, SPACING } from '@/constants/theme';
+import { EngineeringBranch } from '@/types';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
-import { COLORS, RADIUS, SPACING, SHADOWS } from '@/constants/theme';
-import { EngineeringBranch } from '@/types';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 interface CategoryCardProps {
   branch: EngineeringBranch;
@@ -15,7 +15,12 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ branch }) => {
       <Pressable style={styles.card}>
         <View style={styles.background}>
           {branch.bannerImage ? (
-            <Image source={{ uri: branch.bannerImage }} style={styles.bannerImage} contentFit="cover" transition={200} />
+            <Image
+              source={typeof branch.bannerImage === 'string' ? { uri: branch.bannerImage } : branch.bannerImage}
+              style={styles.bannerImage}
+              contentFit="cover"
+              transition={200}
+            />
           ) : (
             <View style={styles.placeholderImage} />
           )}

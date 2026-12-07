@@ -29,9 +29,9 @@ export const Footer: React.FC = () => {
               <Ionicons name="mail-open-outline" size={16} color={COLORS.primaryLight} />
               <Text style={styles.newsletterBadgeText}>BOLETÍN TÉCNICO SEMANAL</Text>
             </View>
-            <Text style={styles.newsletterTitle}>Mantenete al día con la ingeniería y la ciencia</Text>
+            <Text style={styles.newsletterTitle}>Mantenete al día!</Text>
             <Text style={styles.newsletterSubtitle}>
-              Recibí resúmenes de proyectos de infraestructura, patentes, lanzamientos aeroespaciales y desarrollos nucleares.
+              Recibí noticias de proyectos de ingeniería y ciencia.
             </Text>
           </View>
           <View style={styles.newsletterForm}>
