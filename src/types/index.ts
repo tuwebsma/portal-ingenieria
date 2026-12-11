@@ -22,7 +22,9 @@ export interface EngineeringBranch {
   institution: string;
   institutionUrl?: any;
   icon: string;
-  bannerImage: string;
+  bannerImage?: any;
+  bannerVideo?: any;
+  bannerGif?: any;
   keyAreas: string[];
   flagshipProjects: FlagshipProject[];
   careerImpact: string;

@@ -3,6 +3,51 @@ import { EngineeringBranch } from '@/types';
 const UBA_FI = 'Facultad de Ingeniería - Universidad de Buenos Aires';
 const UBA_FI_URL = 'https://www.fi.uba.ar/';
 
+const BANNER_MEDIA_BY_CAREER: Partial<
+  Record<string, Pick<EngineeringBranch, 'bannerVideo' | 'bannerGif'>>
+> = {
+  bioingenieria: {
+    bannerVideo: require('../../assets/videos/bioingeniria.mp4'),
+    bannerGif: undefined,
+  },
+  'ingenieria-civil': {
+    bannerVideo: require('../../assets/videos/civil.mp4'),
+    bannerGif: undefined,
+  },
+  'ingenieria-mecanica': {
+    bannerVideo: require('../../assets/videos/mecanica.mp4'),
+    bannerGif: undefined,
+  },
+  'ingenieria-naval': {
+    bannerVideo: require('../../assets/videos/naval.mp4'),
+    bannerGif: undefined,
+  },
+  'ingenieria-energia-electrica': {
+    bannerVideo: require('../../assets/videos/electrica.mp4'),
+    bannerGif: undefined,
+  },
+  'ingenieria-quimica': {
+    bannerVideo: require('../../assets/videos/quimica.mp4'),
+    bannerGif: undefined,
+  },
+  'ingenieria-electronica': {
+    bannerVideo: require('../../assets/videos/electronica.mp4'),
+    bannerGif: undefined,
+  },
+  'licenciatura-analisis-sistemas': {
+    bannerVideo: require('../../assets/videos/sistemas.mp4'),
+    bannerGif: undefined,
+  },
+  'ingenieria-informatica': {
+    bannerVideo: undefined,
+    bannerGif: require('../../assets/videos/informatica.gif'),
+  },
+  'ingenieria-petroleo': {
+    bannerVideo: require('../../assets/videos/petroleo.mp4'),
+    bannerGif: undefined,
+  },
+};
+
 const career = (
   id: string,
   slug: string,
@@ -22,6 +67,7 @@ const career = (
   institutionUrl: UBA_FI_URL,
   icon,
   bannerImage,
+  ...BANNER_MEDIA_BY_CAREER[id],
   keyAreas: [],
   flagshipProjects: [],
   careerImpact: '',
@@ -127,7 +173,7 @@ export const ENGINEERING_BRANCHES: EngineeringBranch[] = [
     'Informática y sistemas computacionales',
     'laptop-outline',
     require('../../assets/images/ingenierias/informatica.webp'),
-    `La Ingeniería en Informática aborda el diseño y la construcción de sistemas computacionales complejos, integrando el desarrollo de software de gran escala con el conocimiento profundo de la arquitectura de computadoras, los sistemas operativos y las redes de datos. En la FIUBA, el plan de estudios incluye áreas como inteligencia artificial, ciencia de datos, sistemas distribuidos, seguridad informática e ingeniería de software.\n\nLos ingenieros en informática proyectan y dirigen infraestructuras críticas de procesamiento, plataformas en la nube, sistemas de tiempo real, soluciones de ciberseguridad y modelos de aprendizaje automático aplicados a problemas científicos e industriales. También tienen incumbencia en la auditoría de sistemas, el peritaje informático y la dirección de proyectos tecnológicos de alta complejidad.\n\nGracias a su formación analítica y de ingeniería, lideran áreas de innovación, arquitectura tecnológica e investigación y desarrollo tanto en empresas de software como en organismos científicos y sectores productivos.`
+    `La Ingeniería en Informática aborda el diseño y la construcción de sistemas computacionales complejos, integrando el desarrollo de software de gran escala con el conocimiento profundo de la arquitectura de computadoras, los sistemas operativos y las redes de datos. En la FIUBA, el plan de estudios incluye áreas como inteligencia artificial, ciencia de datos, sistemas distribuidos, seguridad informática e ingeniería de software.\n\nLos ingenieros en informática proyectan y dirigen infraestructuras críticas de procesamiento, plataformas en la nube, sistemas de tiempo real, soluciones de ciberseguridad y modelos de aprendizaje automático aplicados a problemas científicos e industriales. También tienen incumbencia en la auditoría de sistemas, el peritaje informático y la dirección de proyectos tecnológicos de alta complejidad.\n\nGracias a su formación analítica y de ingeniería, lideran áreas de innovación, arquitectura tecnológica e investigación y desarrollo tanto en empresas de software como en organismos científicos y sectores productivos.`,
   ),
   career(
     'ingenieria-alimentos',

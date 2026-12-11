@@ -7,6 +7,7 @@ import { NEWS_ARTICLES } from '@/data/news';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -19,14 +20,44 @@ export default function EngineeringDetailPage() {
 
   const branch = ENGINEERING_BRANCHES.find((b) => b.slug === slug);
 
+  const player = useVideoPlayer(branch?.bannerVideo ?? null, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+
+  useEffect(() => {
+    if (!branch?.bannerVideo) {
+      player.pause();
+      return;
+    }
+
+    player.replace(branch.bannerVideo);
+    player.loop = true;
+    player.muted = true;
+    player.play();
+  }, [branch?.bannerVideo, player]);
+
   // Carrusel con la imagen principal de la carrera + imágenes locales de apoyo
+  const extraCarouselImages: Record<string, any[]> = {
+    'ingenieria-en-agrimensura': [
+      require('../../../assets/images/ingenierias/agrimensura.jpeg'),
+      require('../../../assets/images/ingenierias/agrimensura (2).jpeg'),
+      require('../../../assets/images/ingenierias/agrimensura (3).jpeg'),
+    ],
+    'ingenieria-en-alimentos': [
+      require('../../../assets/images/ingenierias/alimentos.jpeg'),
+      require('../../../assets/images/ingenierias/alimentos (2).jpeg'),
+      require('../../../assets/images/ingenierias/alimentos (3).jpeg'),
+    ],
+    'ingenieria-industrial': [
+      require('../../../assets/images/ingenierias/industrial.jpeg'),
+      require('../../../assets/images/ingenierias/industrial (2).jpeg'),
+      require('../../../assets/images/ingenierias/industrial (3).jpeg'),
+    ],
+  };
+
   const carouselImages = branch
-    ? [
-        branch.bannerImage,
-        ...ENGINEERING_BRANCHES.filter((b) => b.slug !== branch.slug && b.bannerImage)
-          .slice(0, 2)
-          .map((b) => b.bannerImage),
-      ].filter(Boolean)
+    ? [branch.bannerImage, ...(extraCarouselImages[branch.slug] ?? [])].filter(Boolean)
     : [];
 
   useEffect(() => {
@@ -34,12 +65,12 @@ export default function EngineeringDetailPage() {
   }, [slug]);
 
   useEffect(() => {
-    if (carouselImages.length <= 1) return;
+    if (branch?.bannerVideo || branch?.bannerGif || carouselImages.length <= 1) return;
     const timer = setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % carouselImages.length);
     }, 4000);
     return () => clearInterval(timer);
-  }, [carouselImages.length]);
+  }, [branch?.bannerVideo, branch?.bannerGif, carouselImages.length]);
 
   if (!branch) {
     return (
@@ -104,9 +135,22 @@ export default function EngineeringDetailPage() {
         <Text style={styles.breadcrumbCurrent}>{branch.name}</Text>
       </View>
 
-      {/* Banner superior con carrusel automático sin puntitos */}
+      {/* Banner superior con video, GIF o carrusel automático sin puntitos */}
       <View style={styles.heroFullBanner}>
-        {currentImage ? (
+        {branch.bannerVideo ? (
+          <VideoView
+            player={player}
+            style={styles.heroBannerImage}
+            contentFit="cover"
+            nativeControls={false}
+          />
+        ) : branch.bannerGif ? (
+          <Image
+            source={branch.bannerGif}
+            style={styles.heroBannerImage}
+            contentFit="cover"
+          />
+        ) : currentImage ? (
           <Image
             source={typeof currentImage === 'string' ? { uri: currentImage } : currentImage}
             style={styles.heroBannerImage}
