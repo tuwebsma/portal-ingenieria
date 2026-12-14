@@ -1,7 +1,13 @@
 import { NewsArticle } from '@/types';
 
 const CONICET_SITE_URL = 'https://www.conicet.gov.ar/';
+
 const CONICET_NEWS_URLS = [
+  'https://www.conicet.gov.ar/noticias-conicet/',
+  'https://www.conicet.gov.ar/noticias-conicet/page/2/',
+  'https://www.conicet.gov.ar/noticias-conicet/page/3/',
+  'https://www.conicet.gov.ar/ciencia-en-el-conicet/',
+  'https://www.conicet.gov.ar/noticias-institucionales/',
   'https://www.conicet.gov.ar/noticias/',
   'https://www.conicet.gov.ar/',
 ];
@@ -15,7 +21,7 @@ const CATEGORY_RULES: { slug: string; name: string; keywords: string[] }[] = [
   {
     slug: 'ingenieria-electronica',
     name: 'Ingeniería Electrónica',
-    keywords: ['electrónic', 'sensor', 'microcontrolador', 'semiconductor', 'radar', 'telecomunicacion', 'antena'],
+    keywords: ['electrónic', 'sensor', 'microcontrolador', 'semiconductor', 'radar', 'telecomunicacion', 'antena', 'memoria permanente'],
   },
   {
     slug: 'ingenieria-informatica',
@@ -125,7 +131,6 @@ function normalizeUrl(rawUrl: string): string {
 }
 
 function extractLastImageUrl(htmlSnippet: string): string {
-  // Toma la imagen más cercana a la fecha (la última dentro del fragmento previo)
   const imgMatches = Array.from(
     htmlSnippet.matchAll(/<img[^>]+(?:data-lazy-src|data-src|data-original|src)=["']([^"']+)["']/gi)
   );
@@ -149,50 +154,52 @@ function extractLastImageUrl(htmlSnippet: string): string {
   return '';
 }
 
-function isValidConicetArticleUrl(url: string): boolean {
+function isArticleUrl(url: string): boolean {
   if (!url.startsWith('https://www.conicet.gov.ar/')) return false;
   const path = url.replace('https://www.conicet.gov.ar/', '').replace(/\/$/, '');
-  if (!path || path.includes('/')) return false;
+  if (!path) return false;
 
-  const excludedPrefixes = [
+  const excludedExact = new Set([
     'noticias',
+    'noticias-conicet',
+    'ciencia-en-el-conicet',
+    'noticias-institucionales',
     'institucional',
     'autoridades',
     'contacto',
     'transparencia',
     'becas',
-    'carrera-',
-    'vinculacion-',
+    'carrera-del-investigador',
+    'carrera-del-personal-de-apoyo',
+    'vinculacion-tecnologica',
     'comunicacion',
-    'especial-',
     'cooperacion-internacional',
-    'comision',
     'directorio',
-    'centros-',
+    'centros-cientificos-tecnologicos',
     'institutos',
-    'wp-',
-    'tag',
-    'category',
-    'author',
-    'page',
-  ];
+  ]);
 
   const lowerPath = path.toLowerCase();
-  if (excludedPrefixes.some((prefix) => lowerPath === prefix || lowerPath.startsWith(prefix))) {
+  if (excludedExact.has(lowerPath)) return false;
+  if (
+    lowerPath.startsWith('wp-') ||
+    lowerPath.startsWith('tag/') ||
+    lowerPath.startsWith('category/') ||
+    lowerPath.startsWith('author/') ||
+    lowerPath.includes('/page/')
+  ) {
     return false;
   }
 
-  // Basta con que tenga al menos un guión y longitud mínima de nota real
-  return path.includes('-') && path.length >= 10;
+  return true;
 }
 
-function parseConicetNewsCards(fullHtml: string): NewsArticle[] {
+function parseConicetPage(fullHtml: string, seenUrls: Set<string>): NewsArticle[] {
   const nowIso = new Date().toISOString();
   const results: NewsArticle[] = [];
-  const seenUrls = new Set<string>();
 
-  const mainStartIdx = fullHtml.indexOf('Noticias del CONICET');
-  const bodyHtml = mainStartIdx !== -1 ? fullHtml.slice(mainStartIdx) : fullHtml;
+  const h1Index = fullHtml.search(/<h1[^>]*>/i);
+  const bodyHtml = h1Index !== -1 ? fullHtml.slice(h1Index) : fullHtml;
 
   const dateRegex = /(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de\s+(\d{4})/gi;
   const matches = Array.from(bodyHtml.matchAll(dateRegex));
@@ -203,22 +210,36 @@ function parseConicetNewsCards(fullHtml: string): NewsArticle[] {
     const prevDateEnd = i > 0 ? (matches[i - 1].index ?? 0) + matches[i - 1][0].length : 0;
     const nextDateStart = i + 1 < matches.length ? (matches[i + 1].index ?? bodyHtml.length) : bodyHtml.length;
 
-    // Delimitar estrictamente entre la fecha anterior y la siguiente para no mezclar fotos ni links
-    const beforeSlice = bodyHtml.slice(Math.max(prevDateEnd, matchIndex - 1500), matchIndex);
-    const afterSlice = bodyHtml.slice(matchIndex, Math.min(nextDateStart, matchIndex + 1800));
+    const beforeSlice = bodyHtml.slice(prevDateEnd, matchIndex);
+    const rawAfterSlice = bodyHtml.slice(matchIndex, nextDateStart);
 
-    // Buscar todos los links válidos dentro de esta tarjeta
-    const candidateLinks = [
-      ...Array.from(afterSlice.matchAll(/href=["'](https?:\/\/www\.conicet\.gov\.ar\/[^"'#?]+|\/[^"'#?]+)["']/gi)),
-      ...Array.from(beforeSlice.matchAll(/href=["'](https?:\/\/www\.conicet\.gov\.ar\/[^"'#?]+|\/[^"'#?]+)["']/gi)),
-    ];
+    // Cortar afterSlice justo antes de la imagen o bloque de la SIGUIENTE tarjeta
+    const nextImgIdx = rawAfterSlice.search(/<img\b/i);
+    const afterSlice = nextImgIdx !== -1 ? rawAfterSlice.slice(0, nextImgIdx) : rawAfterSlice;
 
+    // 1. Buscar primero el enlace que envuelve directamente al título en afterSlice
     let originalUrl = '';
-    for (const m of candidateLinks) {
-      const normalized = normalizeUrl(m[1] || '');
-      if (normalized && isValidConicetArticleUrl(normalized)) {
-        originalUrl = normalized;
-        break;
+    const titleAnchorMatch = afterSlice.match(
+      /<a[^>]+href=["'](https?:\/\/www\.conicet\.gov\.ar\/[^"'#?]+|\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/i
+    );
+    if (titleAnchorMatch?.[1]) {
+      const candidate = normalizeUrl(titleAnchorMatch[1]);
+      if (isArticleUrl(candidate)) {
+        originalUrl = candidate;
+      }
+    }
+
+    // 2. Si no hubo enlace en afterSlice, tomar el ÚLTIMO enlace válido de beforeSlice (el que envuelve la foto de esta tarjeta)
+    if (!originalUrl) {
+      const beforeLinks = Array.from(
+        beforeSlice.matchAll(/href=["'](https?:\/\/www\.conicet\.gov\.ar\/[^"'#?]+|\/[^"'#?]+)["']/gi)
+      );
+      for (let j = beforeLinks.length - 1; j >= 0; j--) {
+        const candidate = normalizeUrl(beforeLinks[j]?.[1] || '');
+        if (candidate && isArticleUrl(candidate)) {
+          originalUrl = candidate;
+          break;
+        }
       }
     }
 
@@ -226,15 +247,13 @@ function parseConicetNewsCards(fullHtml: string): NewsArticle[] {
       continue;
     }
 
-    // Extraer título desde heading o desde el texto del enlace que apunta a originalUrl
     let title = '';
     const headingMatch = afterSlice.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i);
     if (headingMatch?.[1]) {
       title = decodeHtmlEntities(headingMatch[1]);
     }
 
-    if (!title || title.length < 12) {
-      const relativePath = originalUrl.replace('https://www.conicet.gov.ar', '');
+    if (!title) {
       const anchorMatches = Array.from(afterSlice.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi));
       for (const am of anchorMatches) {
         if (normalizeUrl(am[1]) === originalUrl) {
@@ -244,14 +263,15 @@ function parseConicetNewsCards(fullHtml: string): NewsArticle[] {
           }
         }
       }
-      if (!title && relativePath) {
-        title = decodeHtmlEntities(relativePath.replace(/\//g, '').replace(/-/g, ' '));
-      }
     }
 
-    if (!title || title.length < 12) continue;
+    if (!title) {
+      const slugFallback = originalUrl.replace('https://www.conicet.gov.ar/', '').replace(/\//g, '').replace(/-/g, ' ');
+      title = decodeHtmlEntities(slugFallback);
+    }
 
-    // Extraer la foto más cercana dentro de la misma tarjeta
+    if (!title) continue;
+
     const imageUrl = extractLastImageUrl(beforeSlice) || extractLastImageUrl(afterSlice);
 
     const day = Number(match[1]);
@@ -280,7 +300,7 @@ function parseConicetNewsCards(fullHtml: string): NewsArticle[] {
       originalUrl,
       publishedAt,
       ingestedAt: nowIso,
-      isFeatured: results.length === 0,
+      isFeatured: false,
     });
   }
 
@@ -288,11 +308,12 @@ function parseConicetNewsCards(fullHtml: string): NewsArticle[] {
 }
 
 export async function GET() {
-  let lastError = 'No se pudo obtener noticias del CONICET';
+  const seenUrls = new Set<string>();
+  const allArticles: NewsArticle[] = [];
 
-  for (const url of CONICET_NEWS_URLS) {
-    try {
-      const response = await fetch(url, {
+  const responses = await Promise.allSettled(
+    CONICET_NEWS_URLS.map(async (url) => {
+      const res = await fetch(url, {
         headers: {
           'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -300,29 +321,33 @@ export async function GET() {
           'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8',
         },
       });
+      if (!res.ok) return '';
+      return await res.text();
+    })
+  );
 
-      if (!response.ok) {
-        lastError = `HTTP ${response.status} en ${url}`;
-        continue;
-      }
-
-      const html = await response.text();
-      const articles = parseConicetNewsCards(html);
-
-      if (articles.length > 0) {
-        return Response.json({
-          articles,
-          total: articles.length,
-          source: url,
-          updatedAt: new Date().toISOString(),
-        });
-      }
-
-      lastError = `Se descargó ${url} pero no se detectaron tarjetas con fecha`;
-    } catch (error: any) {
-      lastError = error?.message || lastError;
+  for (const result of responses) {
+    if (result.status === 'fulfilled' && result.value) {
+      const parsed = parseConicetPage(result.value, seenUrls);
+      allArticles.push(...parsed);
     }
   }
 
-  return Response.json({ articles: [], error: lastError }, { status: 502 });
+  if (allArticles.length > 0) {
+    allArticles.sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+    allArticles[0].isFeatured = true;
+
+    return Response.json({
+      articles: allArticles,
+      total: allArticles.length,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  return Response.json(
+    { articles: [], error: 'No se pudieron obtener noticias desde conicet.gov.ar' },
+    { status: 502 }
+  );
 }
