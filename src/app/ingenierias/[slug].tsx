@@ -3,7 +3,7 @@ import { PageContainer } from '@/components/PageContainer';
 import { SectionTitle } from '@/components/SectionTitle';
 import { COLORS, RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { ENGINEERING_BRANCHES } from '@/data/engineering';
-import { NEWS_ARTICLES } from '@/data/news';
+import { useConicetNews } from '@/hooks/useConicetNews';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link, useLocalSearchParams } from 'expo-router';
@@ -14,9 +14,10 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 export default function EngineeringDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 900;
-  const isTablet = width >= 600 && width < 900;
+  const isDesktop = width >= 960;
+  const isTablet = width >= 620 && width < 960;
   const [slideIndex, setSlideIndex] = useState(0);
+  const { articles } = useConicetNews();
 
   const branch = ENGINEERING_BRANCHES.find((b) => b.slug === slug);
 
@@ -77,7 +78,9 @@ export default function EngineeringDetailPage() {
       <PageContainer>
         <View style={styles.notFound}>
           <Text style={styles.branchTitle}>Carrera no encontrada</Text>
-          <Text style={styles.branchSubtitle}>La ruta solicitada no corresponde a una carrera de este directorio.</Text>
+          <Text style={styles.branchSubtitle}>
+            La ruta solicitada no corresponde a una carrera de este directorio.
+          </Text>
           <Link href="/ingenierias" asChild>
             <Pressable style={styles.backButton}>
               <Ionicons name="arrow-back" size={16} color={COLORS.white} />
@@ -90,24 +93,25 @@ export default function EngineeringDetailPage() {
   }
 
   const keywordsByCareer: Record<string, string[]> = {
-    'bioingenieria': ['medicina', 'médica', 'médico', 'salud', 'biología', 'biologica', 'cáncer', 'cancer', 'biomédica'],
-    'ingenieria-civil': ['infraestructura', 'civil', 'puente', 'vial', 'construcción', 'construccion', 'obra', 'estructura', 'transporte'],
-    'ingenieria-mecanica': ['máquina', 'maquina', 'mecánica', 'mecanica', 'manufactura', 'motor', 'turbina', 'robótica', 'robotica'],
-    'ingenieria-en-agrimensura': ['geodesia', 'catastro', 'cartografía', 'cartografia', 'observación de la tierra', 'satélite', 'satelite'],
-    'ingenieria-industrial': ['producción', 'produccion', 'industria', 'manufactura', 'logística', 'logistica', 'proceso'],
-    'ingenieria-naval': ['naval', 'barco', 'buque', 'marino', 'puerto', 'oceánico', 'oceanico'],
-    'ingenieria-en-energia-electrica': ['energía', 'energia', 'eléctrica', 'electrica', 'reactor', 'nuclear', 'eléctrico', 'electrico'],
-    'ingenieria-quimica': ['química', 'quimica', 'material', 'litio', 'batería', 'bateria', 'procesos'],
-    'ingenieria-electronica': ['electrónica', 'electronica', 'electrónico', 'electronico', 'circuito', 'sensor', 'telecomunicaciones', 'radar'],
-    'licenciatura-en-analisis-de-sistemas': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'sistemas'],
-    'ingenieria-informatica': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'inteligencia artificial', 'sistemas'],
-    'ingenieria-en-alimentos': ['alimento', 'alimentaria', 'nutrición', 'nutricion', 'agroalimentaria'],
-    'ingenieria-en-petroleo': ['petróleo', 'petroleo', 'pozo', 'hidrocarburo', 'energía', 'energia'],
+    'bioingenieria': ['medicina', 'médica', 'médico', 'salud', 'biología', 'biologica', 'cáncer', 'cancer', 'biomédica', 'neuronal', 'célula', 'genética'],
+    'ingenieria-civil': ['infraestructura', 'civil', 'puente', 'vial', 'construcción', 'construccion', 'obra', 'estructura', 'transporte', 'hídrica', 'hormigón'],
+    'ingenieria-mecanica': ['máquina', 'maquina', 'mecánica', 'mecanica', 'manufactura', 'motor', 'turbina', 'robótica', 'robotica', 'satélite', 'invap'],
+    'ingenieria-en-agrimensura': ['geodesia', 'catastro', 'cartografía', 'cartografia', 'observación de la tierra', 'satélite', 'satelite', 'suelo', 'territorio'],
+    'ingenieria-industrial': ['producción', 'produccion', 'industria', 'manufactura', 'logística', 'logistica', 'proceso', 'convenio', 'pyme'],
+    'ingenieria-naval': ['naval', 'barco', 'buque', 'marino', 'marina', 'puerto', 'oceánico', 'oceanico', 'submarina', 'mar'],
+    'ingenieria-en-energia-electrica': ['energía', 'energia', 'eléctrica', 'electrica', 'reactor', 'nuclear', 'eléctrico', 'electrico', 'solar', 'eólica', 'batería'],
+    'ingenieria-quimica': ['química', 'quimica', 'material', 'litio', 'batería', 'bateria', 'procesos', 'molécula', 'catalizador'],
+    'ingenieria-electronica': ['electrónica', 'electronica', 'electrónico', 'electronico', 'circuito', 'sensor', 'telecomunicaciones', 'radar', 'memoria'],
+    'licenciatura-en-analisis-de-sistemas': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'sistemas', 'plataforma', 'digital'],
+    'ingenieria-informatica': ['software', 'computación', 'computacion', 'datos', 'informática', 'informatica', 'inteligencia artificial', 'sistemas', 'plataforma', 'digital'],
+    'ingenieria-en-alimentos': ['alimento', 'alimentaria', 'nutrición', 'nutricion', 'agroalimentaria', 'cultivo', 'agroindustria'],
+    'ingenieria-en-petroleo': ['petróleo', 'petroleo', 'pozo', 'hidrocarburo', 'energía', 'energia', 'gas', 'yacimiento'],
   };
 
   const keywords = keywordsByCareer[branch.slug] ?? [];
-  const relatedNews = NEWS_ARTICLES
+  const relatedNews = articles
     .filter((article) => {
+      if (article.category === branch.slug) return true;
       const haystack = `${article.title} ${article.summary} ${article.categoryName}`.toLowerCase();
       return keywords.some((keyword) => haystack.includes(keyword));
     })
@@ -211,7 +215,12 @@ export default function EngineeringDetailPage() {
           viewAllLink="/actualidad"
         />
         {relatedNews.length > 0 ? (
-          <View style={[styles.grid, isDesktop ? styles.grid3Cols : isTablet ? styles.grid2Cols : styles.grid1Col]}>
+          <View
+            style={[
+              styles.grid,
+              isDesktop ? styles.grid4Cols : isTablet ? styles.grid2Cols : styles.grid1Col,
+            ]}
+          >
             {relatedNews.map((article) => (
               <NewsCard key={article.id} article={article} variant="vertical" />
             ))}
@@ -415,8 +424,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   grid: {
-    display: 'flex',
-    gap: SPACING.md,
+    justifyContent: 'flex-start',
+    gap: '1.6%' as any,
+    rowGap: SPACING.md,
   },
   grid1Col: {
     flexDirection: 'column',
@@ -425,7 +435,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
-  grid3Cols: {
+  grid4Cols: {
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
