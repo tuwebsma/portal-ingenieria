@@ -1,36 +1,55 @@
-import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING, SHADOWS } from '@/constants/theme';
+import { COLORS, RADIUS, SHADOWS, SPACING } from '@/constants/theme';
+import { openExternalLink } from '@/lib/utils';
 import { NewsArticle } from '@/types';
-import { formatDate, openExternalLink } from '@/lib/utils';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import React from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 interface NewsCardProps {
   article: NewsArticle;
   variant?: 'vertical' | 'horizontal' | 'compact';
 }
 
+const formatCleanDate = (dateStr: string) => {
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return date.toLocaleDateString('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+};
+
 export const NewsCard: React.FC<NewsCardProps> = ({ article, variant = 'vertical' }) => {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 960;
+  const isTablet = width >= 620 && width < 960;
+
+  const imgSource = article.imageUrl
+    ? typeof article.imageUrl === 'string'
+      ? { uri: article.imageUrl }
+      : article.imageUrl
+    : null;
+
   if (variant === 'compact') {
     return (
       <Pressable style={styles.compactCard} onPress={() => openExternalLink(article.originalUrl)}>
-          {article.imageUrl ? (
-            <Image source={{ uri: article.imageUrl }} style={styles.compactImage} contentFit="cover" />
-          ) : (
-            <View style={[styles.compactImage, styles.imagePlaceholder]}>
-              <Ionicons name="newspaper-outline" size={18} color={COLORS.primary} />
-            </View>
-          )}
-          <View style={styles.compactContent}>
-            <View style={styles.tagRow}>
-              <Text style={styles.categoryBadgeText}>{article.categoryName}</Text>
-            </View>
-            <Text style={styles.compactTitle} numberOfLines={2}>
-              {article.title}
-            </Text>
-            <Text style={styles.metaText}>{formatDate(article.publishedAt)}</Text>
+        {imgSource ? (
+          <Image source={imgSource} style={styles.compactImage} contentFit="cover" />
+        ) : (
+          <View style={[styles.compactImage, styles.imagePlaceholder]}>
+            <Ionicons name="newspaper-outline" size={18} color={COLORS.primary} />
           </View>
+        )}
+        <View style={styles.compactContent}>
+          <Text style={styles.compactTitle} numberOfLines={2}>
+            {article.title}
+          </Text>
+          <Text style={styles.metaText}>
+            {article.sourceName} • {formatCleanDate(article.publishedAt)}
+          </Text>
+        </View>
       </Pressable>
     );
   }
@@ -38,78 +57,56 @@ export const NewsCard: React.FC<NewsCardProps> = ({ article, variant = 'vertical
   if (variant === 'horizontal') {
     return (
       <Pressable style={styles.horizontalCard} onPress={() => openExternalLink(article.originalUrl)}>
-          {article.imageUrl ? (
-            <Image source={{ uri: article.imageUrl }} style={styles.horizontalImage} contentFit="cover" />
-          ) : (
-            <View style={[styles.horizontalImage, styles.imagePlaceholder]}>
-              <Ionicons name="newspaper-outline" size={28} color={COLORS.primary} />
-            </View>
-          )}
-          <View style={styles.horizontalContent}>
-            <View style={styles.metaHeader}>
-              <View style={styles.categoryPill}>
-                <Text style={styles.categoryPillText}>{article.categoryName}</Text>
-              </View>
-              <Text style={styles.locationText}>{article.sourceName}</Text>
-            </View>
-            <Text style={styles.horizontalTitle} numberOfLines={2}>
-              {article.title}
-            </Text>
-            <Text style={styles.horizontalSubtitle} numberOfLines={2}>
-              {article.summary}
-            </Text>
-            <View style={styles.metaFooter}>
-              <Text style={styles.authorText}>{article.sourceName}</Text>
-              <Text style={styles.dotSeparator}>•</Text>
-              <Text style={styles.dateText}>{formatDate(article.publishedAt)}</Text>
-            </View>
+        {imgSource ? (
+          <Image source={imgSource} style={styles.horizontalImage} contentFit="cover" />
+        ) : (
+          <View style={[styles.horizontalImage, styles.imagePlaceholder]}>
+            <Ionicons name="newspaper-outline" size={28} color={COLORS.primary} />
           </View>
+        )}
+        <View style={styles.horizontalContent}>
+          <View style={styles.cardMetaRow}>
+            <Text style={styles.cardSource}>{article.sourceName}</Text>
+            <Text style={styles.cardDot}>•</Text>
+            <Text style={styles.cardDate}>{formatCleanDate(article.publishedAt)}</Text>
+          </View>
+          <Text style={styles.horizontalTitle} numberOfLines={3}>
+            {article.title}
+          </Text>
+        </View>
       </Pressable>
     );
   }
 
-  // Default: Vertical Card
+  // Default: Mismo diseño y tamaño que en Noticias (4 columnas en escritorio)
+  const cardWidth = isDesktop ? '23.8%' : isTablet ? '49%' : '100%';
+
   return (
-    <Pressable style={styles.verticalCard} onPress={() => openExternalLink(article.originalUrl)}>
-        <View style={styles.imageWrapper}>
-          {article.imageUrl ? (
-            <Image source={{ uri: article.imageUrl }} style={styles.verticalImage} contentFit="cover" />
-          ) : (
-            <View style={[styles.verticalImage, styles.imagePlaceholder]}>
-              <Ionicons name="newspaper-outline" size={32} color={COLORS.primary} />
-            </View>
-          )}
-          <View style={styles.categoryOverlay}>
-            <Text style={styles.categoryOverlayText}>{article.categoryName}</Text>
+    <Pressable
+      style={[styles.equalCard, { width: cardWidth }]}
+      onPress={() => openExternalLink(article.originalUrl)}
+    >
+      <View style={styles.cardImageWrap}>
+        {imgSource ? (
+          <Image source={imgSource} style={styles.cardImage} contentFit="cover" />
+        ) : (
+          <View style={[styles.cardImage, styles.imagePlaceholder]}>
+            <Ionicons name="newspaper-outline" size={32} color={COLORS.primary} />
           </View>
+        )}
+      </View>
+
+      <View style={styles.cardBody}>
+        <View style={styles.cardMetaRow}>
+          <Text style={styles.cardSource}>{article.sourceName}</Text>
+          <Text style={styles.cardDot}>•</Text>
+          <Text style={styles.cardDate}>{formatCleanDate(article.publishedAt)}</Text>
         </View>
 
-        <View style={styles.verticalContent}>
-          <View style={styles.locationRow}>
-            <Ionicons name="globe-outline" size={12} color={COLORS.primary} />
-            <Text style={styles.locationHighlight}>{article.sourceName}</Text>
-            <Text style={styles.dotSeparator}>•</Text>
-            <Text style={styles.readTimeText}>{article.categoryName}</Text>
-          </View>
-
-          <Text style={styles.verticalTitle} numberOfLines={3}>
-            {article.title}
-          </Text>
-
-          <Text style={styles.verticalSubtitle} numberOfLines={3}>
-            {article.summary}
-          </Text>
-
-          <View style={styles.cardFooter}>
-            <View>
-              <Text style={styles.authorName}>{article.sourceName}</Text>
-              <Text style={styles.dateText}>{formatDate(article.publishedAt)}</Text>
-            </View>
-            <View style={styles.readMoreArrow}>
-              <Ionicons name="arrow-forward" size={16} color={COLORS.primary} />
-            </View>
-          </View>
-        </View>
+        <Text style={styles.cardTitle} numberOfLines={3}>
+          {article.title}
+        </Text>
+      </View>
     </Pressable>
   );
 };
@@ -120,89 +117,56 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.primarySoft,
   },
-  // Vertical card
-  verticalCard: {
-    flexGrow: 1,
-    flexBasis: 280,
+
+  // Tarjeta estándar uniforme (idéntica a Noticias)
+  equalCard: {
     backgroundColor: COLORS.white,
     borderRadius: RADIUS.sm,
-    overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
+    overflow: 'hidden',
+    height: 295,
     ...SHADOWS.card,
   },
-  imageWrapper: {
+  cardImageWrap: {
     width: '100%',
-    height: 190,
-    position: 'relative',
+    height: 165,
     backgroundColor: COLORS.surfaceAlt,
   },
-  verticalImage: {
+  cardImage: {
     width: '100%',
     height: '100%',
   },
-  categoryOverlay: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    backgroundColor: 'rgba(56, 32, 94, 0.9)',
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: RADIUS.sm,
-  },
-  categoryOverlayText: {
-    color: COLORS.white,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-  },
-  verticalContent: {
+  cardBody: {
+    flex: 1,
     padding: SPACING.md,
+    justifyContent: 'flex-start',
   },
-  locationRow: {
+  cardMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginBottom: 8,
+    gap: 6,
+    marginBottom: 6,
   },
-  locationHighlight: {
+  cardSource: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.primary,
   },
-  verticalTitle: {
-    fontSize: 16,
+  cardDot: {
+    fontSize: 11,
+    color: COLORS.textLight,
+  },
+  cardDate: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  cardTitle: {
+    fontSize: 14,
     fontWeight: '800',
     color: COLORS.primaryDark,
-    lineHeight: 22,
-    marginBottom: 8,
-  },
-  verticalSubtitle: {
-    fontSize: 13,
-    color: COLORS.textMuted,
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-  },
-  authorName: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  readMoreArrow: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    lineHeight: 19,
   },
 
   // Horizontal card
@@ -219,73 +183,18 @@ const styles = StyleSheet.create({
   horizontalImage: {
     width: 220,
     height: '100%',
-    minHeight: 160,
+    minHeight: 140,
   },
   horizontalContent: {
     flex: 1,
     padding: SPACING.md,
     justifyContent: 'center',
   },
-  metaHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  categoryPill: {
-    backgroundColor: COLORS.primarySoft,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RADIUS.sm,
-  },
-  categoryPillText: {
-    color: COLORS.primary,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  locationBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  locationText: {
-    fontSize: 11,
-    color: COLORS.textMuted,
-  },
   horizontalTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
     color: COLORS.primaryDark,
     lineHeight: 22,
-    marginBottom: 6,
-  },
-  horizontalSubtitle: {
-    fontSize: 13,
-    color: COLORS.textMuted,
-    lineHeight: 18,
-    marginBottom: 10,
-  },
-  metaFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  authorText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  dotSeparator: {
-    color: COLORS.textLight,
-    fontSize: 12,
-  },
-  dateText: {
-    fontSize: 12,
-    color: COLORS.textLight,
-  },
-  readTimeText: {
-    fontSize: 12,
-    color: COLORS.textLight,
   },
 
   // Compact card
@@ -302,15 +211,6 @@ const styles = StyleSheet.create({
   },
   compactContent: {
     flex: 1,
-  },
-  tagRow: {
-    marginBottom: 4,
-  },
-  categoryBadgeText: {
-    color: COLORS.primary,
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
   },
   compactTitle: {
     fontSize: 13,

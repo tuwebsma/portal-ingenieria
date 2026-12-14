@@ -16,6 +16,7 @@ export const NEWS_SOURCES: NewsSource[] = [
     integrationType: 'api',
     adapter: 'html',
   },
+  /*
   {
     id: 'nasa',
     name: 'National Aeronautics and Space Administration',
