@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect } from 'react';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -28,7 +28,6 @@ export default function RootLayout() {
         <Stack.Screen name="instituciones/index" />
         <Stack.Screen name="instituciones/[slug]" />
         <Stack.Screen name="instituciones/[slug]/noticias" />
-        <Stack.Screen name="publicaciones/index" />
       </Stack>
     </>
   );

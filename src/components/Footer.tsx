@@ -116,12 +116,6 @@ export const Footer: React.FC = () => {
                 <Text style={styles.linkText}>Directorio de Centros y Empresas</Text>
               </Pressable>
             </Link>
-            <Link href="/publicaciones" asChild>
-              <Pressable style={styles.linkItem}>
-                <Ionicons name="book-outline" size={12} color={COLORS.primaryLight} />
-                <Text style={styles.linkText}>Revistas y Publicaciones Científicas</Text>
-              </Pressable>
-            </Link>
             <Link href="/actualidad" asChild>
               <Pressable style={styles.linkItem}>
                 <Ionicons name="newspaper-outline" size={12} color={COLORS.primaryLight} />

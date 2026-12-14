@@ -13,7 +13,6 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { label: 'Ingenierías', path: '/ingenierias' },
   { label: 'Noticias', path: '/actualidad' },
   { label: 'Instituciones', path: '/instituciones' },
-  { label: 'Publicaciones', path: '/publicaciones' },
 ];
 
 export const SOCIAL_LINKS = [

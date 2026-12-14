@@ -1,17 +1,12 @@
 import { COLORS, MaxContentWidth, RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { NAVIGATION_ITEMS } from '@/lib/constants';
 import { Ionicons } from '@expo/vector-icons';
-import { Link, usePathname, useRouter } from 'expo-router';
+import { Link, usePathname } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-interface HeaderProps {
-  onSearchPress?: () => void;
-}
-
-export const Header: React.FC<HeaderProps> = ({ onSearchPress }) => {
+export const Header: React.FC = () => {
   const pathname = usePathname();
-  const router = useRouter();
   const { width } = useWindowDimensions();
   const isMobile = width < 860;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -81,23 +76,9 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPress }) => {
             </View>
           )}
 
-          {/* Right Actions */}
-          <View style={styles.rightActions}>
-            <Pressable
-              style={styles.searchIconButton}
-              onPress={() => {
-                if (onSearchPress) {
-                  onSearchPress();
-                } else {
-                  router.push('/actualidad');
-                }
-              }}
-              accessibilityLabel="Buscar noticias y artículos"
-            >
-              <Ionicons name="search-outline" size={20} color={COLORS.primaryDark} />
-            </Pressable>
-
-            {isMobile && (
+          {/* Mobile Menu Toggle */}
+          {isMobile && (
+            <View style={styles.rightActions}>
               <Pressable
                 style={styles.menuToggleButton}
                 onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -109,8 +90,8 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPress }) => {
                   color={COLORS.primaryDark}
                 />
               </Pressable>
-            )}
-          </View>
+            </View>
+          )}
         </View>
       </View>
 
@@ -120,15 +101,15 @@ export const Header: React.FC<HeaderProps> = ({ onSearchPress }) => {
           {NAVIGATION_ITEMS.map((item) => {
             const active = isActive(item.path);
             return (
-            <Link
-              key={item.path}
-              href={item.path as any}
-              style={{ textDecorationLine: 'none' }}
-              onPress={() => setMobileMenuOpen(false)}
-            >
-              <View
-                style={[styles.mobileMenuItem, active && styles.mobileMenuItemActive]}
+              <Link
+                key={item.path}
+                href={item.path as any}
+                style={{ textDecorationLine: 'none' }}
+                onPress={() => setMobileMenuOpen(false)}
               >
+                <View
+                  style={[styles.mobileMenuItem, active && styles.mobileMenuItemActive]}
+                >
                   <Text
                     style={[
                       styles.mobileMenuItemText,
@@ -291,16 +272,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  searchIconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
   menuToggleButton: {
     width: 38,
